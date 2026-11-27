@@ -5,7 +5,7 @@ import json
 
 from signal_protocol import WHATSAPP, WhatsAppSessionCipher
 from signal_protocol.groups import SenderKeyName
-from signal_protocol.protocol import SenderKeyDistributionMessage
+from signal_protocol.protocol import SenderKeyDistributionMessage, SenderKeyMessage
 from signal_protocol.store import Direction
 
 from whatsapp_e2ee import payload
@@ -18,6 +18,13 @@ class MessageReceiver:
     def __init__(self, store, address):
         self.store, self.address = store, address
 
+    @staticmethod
+    def _sender_key_name(group, sender, key_id):
+        # Different Status audiences can retain different live sender chains.
+        # Do not evict an older audience's chain when a new audience is used.
+        scope = f"{group}:key:{key_id}" if group == "status@broadcast" else group
+        return SenderKeyName(scope, sender)
+
     def receive(
         self,
         id,
@@ -29,6 +36,7 @@ class MessageReceiver:
         expected_destination=None,
         content_slot="message",
         retry_count=0,
+        pairwise_store=None,
     ):
         if not isinstance(id, str) or not id:
             raise ValueError("A nonempty string message ID is required")
@@ -98,15 +106,14 @@ class MessageReceiver:
                 raise ValueError("SenderKey distribution requires a pairwise packet")
             return m
 
-        fingerprint = digest(key(packet.as_dict()).encode())
-        with self.store.db.atomic() as c:
+        pairwise = self.store if pairwise_store is None else pairwise_store
+        fields = (pairwise.space,) if packet.kind != "skmsg" and pairwise.space != self.store.space else ()
+        fingerprint = digest(key(packet.as_dict(), *fields).encode())
+        with self.store.db.atomic():
             owner = self.store._get("authenticated-ciphertext", ciphertext_key)
             if owner is not None and owner[0] != inbox_id.encode():
                 raise Conflict("Authenticated ciphertext replayed under another message ID or slot")
-            row = c.execute(
-                "SELECT fingerprint,value FROM inbox WHERE owner=? AND id=?",
-                (self.store.owner, inbox_id),
-            ).fetchone()
+            row = self.store.get_received(inbox_id)
             attempt = self.store._get("inbox-attempt", attempt_key)
             if attempt:
                 previous_fingerprint, previous_body = json.loads(attempt[0])
@@ -126,7 +133,19 @@ class MessageReceiver:
             def accept(raw):
                 m = validate_business(raw)
                 if row and content_slot != "distribution" and raw != row[1]:
-                    raise Conflict("Authenticated retry changed the logical message body")
+                    if not expected_group:
+                        raise Conflict("Authenticated retry changed the logical message body")
+                    # A group retry can attach a fresh SenderKey checkpoint to the
+                    # original body. Compare the authenticated message without it.
+                    previous, current = payload.parse(row[1]), payload.parse(raw)
+                    has_distribution = False
+                    for message in (previous, current):
+                        body = (message.device_sent_message.message
+                                if message.HasField("device_sent_message") else message)
+                        has_distribution |= body.HasField("sender_key_distribution_message")
+                        body.ClearField("sender_key_distribution_message")
+                    if not has_distribution or previous != current:
+                        raise Conflict("Authenticated retry changed the logical message body")
                 if m.HasField("sender_key_distribution_message"):
                     d = m.sender_key_distribution_message
                     if (
@@ -139,29 +158,24 @@ class MessageReceiver:
                         d.distribution, profile=WHATSAPP
                     )
                     install_distribution(
-                        self.store, SenderKeyName(d.group_id, sender), distribution
+                        self.store, self._sender_key_name(d.group_id, sender, distribution.id), distribution
                     )
                 if row is None:
-                    c.execute(
-                        "INSERT INTO inbox VALUES(?,?,?,?)",
-                        (self.store.owner, inbox_id, fingerprint, raw),
-                    )
-                    c.execute(
-                        "INSERT INTO events(owner,id,value) VALUES(?,?,?)",
-                        (self.store.owner, inbox_id, raw),
-                    )
+                    self.store.save_received(inbox_id, fingerprint, raw)
                 remember_attempt(raw)
 
             if packet.kind == "skmsg":
+                key_id = (SenderKeyMessage.from_bytes(packet.ciphertext, profile=WHATSAPP).key_id
+                          if expected_group == "status@broadcast" else None)
                 return decrypt_group(
-                    self.store, SenderKeyName(expected_group, sender), packet.ciphertext, accept
+                    self.store, self._sender_key_name(expected_group, sender, key_id), packet.ciphertext, accept
                 )
-            raw = WhatsAppSessionCipher(self.store, sender).decrypt(
+            raw = WhatsAppSessionCipher(pairwise, sender).decrypt(
                 packet.ciphertext,
                 accept,
                 message_type={"msg": 2, "pkmsg": 3}[packet.kind],
             )
-            self.store.validate_session_identity(sender, Direction.RECEIVING)
+            pairwise.validate_session_identity(sender, Direction.RECEIVING)
             return raw
 
 

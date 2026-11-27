@@ -5,7 +5,8 @@ from protocol_tree_node import Node
 from test_client import bundle
 from wire_helpers import endpoint
 
-from whatsapp_e2ee import SQLiteStore, payload
+from whatsapp_e2ee import payload
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.transport import StanzaDelivery
 
 

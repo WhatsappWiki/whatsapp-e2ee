@@ -23,6 +23,11 @@ from whatsapp_e2ee.store import key
 BLOCK = 65536
 
 
+class FileBudgetExceeded(ValueError):
+    """A source changed beyond the caller's bounded file phase."""
+
+
+
 @contextmanager
 def atomic_output(destination):
     destination = Path(destination)
@@ -48,7 +53,18 @@ class MediaFile:
     path: Path
 
 
-def encrypt_file(source, destination, kind, *, media_key=None):
+def _file_chunks(source, maximum_bytes):
+    if maximum_bytes is not None and (type(maximum_bytes) is not int or maximum_bytes < 0):
+        raise ValueError("Invalid file read budget")
+    size = 0
+    while raw := source.read(BLOCK if maximum_bytes is None else min(BLOCK, maximum_bytes-size+1)):
+        size += len(raw)
+        if maximum_bytes is not None and size > maximum_bytes:
+            raise FileBudgetExceeded("File exceeds its reserved byte budget")
+        yield raw
+
+
+def encrypt_file(source, destination, kind, *, media_key=None, maximum_bytes=None):
     root = secrets.token_bytes(32) if media_key is None else bytes(media_key)
     iv, aes, mac_key = derive(root, kind)
     cipher = Cipher(algorithms.AES(aes), modes.CBC(iv)).encryptor()
@@ -63,7 +79,7 @@ def encrypt_file(source, destination, kind, *, media_key=None):
             enc_hash.update(raw)
             mac.update(raw)
 
-        while raw := source_file.read(BLOCK):
+        for raw in _file_chunks(source_file, maximum_bytes):
             size += len(raw)
             plain_hash.update(raw)
             write_cipher(cipher.update(padder.update(raw)))
@@ -247,11 +263,11 @@ class RangeDownload:
             os.unlink(tmp)
 
 
-def hash_file(path):
+def hash_file(path, *, maximum_bytes=None):
     digest = hashlib.sha256()
     size = 0
     with open(path, "rb") as source:
-        while raw := source.read(BLOCK):
+        for raw in _file_chunks(source, maximum_bytes):
             size += len(raw)
             digest.update(raw)
     return size, digest.digest()
@@ -285,6 +301,7 @@ def sidecar_file(path, media_key, kind, *, sizes=None):
 
 __all__ = [
     "BLOCK",
+    "FileBudgetExceeded",
     "atomic_output",
     "MediaFile",
     "encrypt_file",

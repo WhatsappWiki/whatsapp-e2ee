@@ -10,7 +10,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from whatsapp_e2ee import Database, SQLiteStore
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.media_jobs import MediaJobs
 from whatsapp_e2ee.media_transfer import (
     Reconciliation,
@@ -95,7 +96,8 @@ def test_case_alias_competitor_cannot_reconcile_or_post(
 
 CHILD = """
 import sys
-from whatsapp_e2ee import Database,SQLiteStore
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.media_jobs import MediaJobs
 from whatsapp_e2ee.media_transfer import Uploads,Response,UploadReceipt
 j=MediaJobs(SQLiteStore(Database(sys.argv[1]),'owner'),clock_ms=lambda:123000)

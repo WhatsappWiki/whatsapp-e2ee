@@ -19,7 +19,8 @@ if sys.argv[2] == 'threaded_close_only':
     import gc
     # Earlier hooks may collect the abandoned stacks of vanished threads.
     os.register_at_fork(after_in_child=gc.collect)
-from whatsapp_e2ee import Database, SQLiteStore
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.media_jobs import MediaJobs
 from whatsapp_e2ee.media_transfer import Uploads, UploadReceipt, Reconciliation, UploadUncertain
 from whatsapp_e2ee import upload_coordination as coordination
@@ -106,7 +107,8 @@ def start_child():
 
 PROBE = r"""
 import sys
-from whatsapp_e2ee import Database, SQLiteStore
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.media_jobs import MediaJobs
 from whatsapp_e2ee.media_transfer import Uploads, Reconciliation, UploadReceipt, UploadUncertain
 d=Database(sys.argv[1]);j=MediaJobs(SQLiteStore(d,'owner'));m=j.load('m')

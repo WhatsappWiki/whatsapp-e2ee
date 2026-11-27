@@ -6,7 +6,9 @@ import pytest
 from signal_protocol.exceptions import InvalidKeyIdException
 from test_client import bundle, endpoint
 
-from whatsapp_e2ee import Database, SQLiteStore, payload
+from whatsapp_e2ee import payload
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.delivery import Delivery
 
 
@@ -15,7 +17,8 @@ def test_process_kill_atomicity(tmp_path, committed):
     path = tmp_path / "crash.db"
     script = """
 import os,sys
-from whatsapp_e2ee import Database,SQLiteStore
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 db=Database(sys.argv[1]); s=SQLiteStore(db,'a'); s.initialize()
 with db.atomic() as c:
  s._put('session','test',b'new state')

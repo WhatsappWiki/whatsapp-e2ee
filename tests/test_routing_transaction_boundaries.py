@@ -12,7 +12,9 @@ from test_devices import response
 from test_stanza_delivery import deliver
 from wire_helpers import endpoint
 
-from whatsapp_e2ee import Client, Conflict, Database, SQLiteStore, payload
+from whatsapp_e2ee import Client, Conflict, payload
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.devices import DeviceDirectory, device_address, participant_hash
 from whatsapp_e2ee.routing import prepare_chat, prepare_chat_from_directory
 from whatsapp_e2ee.stanza import message_node, receive_message

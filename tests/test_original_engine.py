@@ -31,7 +31,8 @@ from signal_protocol.groups import (
 )
 from signal_protocol.protocol import SenderKeyDistributionMessage, SenderKeyMessage
 
-from whatsapp_e2ee import Database, SQLiteStore
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 
 root = Path(__file__).parent / "vectors"
 CASES = (

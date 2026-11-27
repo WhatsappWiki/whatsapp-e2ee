@@ -4,9 +4,10 @@ import json
 import tempfile
 from pathlib import Path
 
+import whatsapp_e2ee
 from signal_protocol import SignalProtocolAddress
 
-from whatsapp_e2ee import Client, Database, SQLiteStore, payload
+from whatsapp_e2ee import Client, payload
 from whatsapp_e2ee.media import decrypt
 from whatsapp_e2ee.media_jobs import MediaJobs
 from whatsapp_e2ee.prekeys import PreKeys
@@ -14,6 +15,10 @@ from whatsapp_e2ee.routing import prepare_group_snapshot
 
 
 def main():
+    whatsapp_e2ee.__path__.append(str(Path(__file__).resolve().parent))
+    from whatsapp_e2ee.database import Database
+    from whatsapp_e2ee.sqlite_store import SQLiteStore
+
     with tempfile.TemporaryDirectory(prefix="wa-e2ee-demo-") as folder:
         clients, bundles = [], {}
         for name in ("alice", "bob", "carol"):

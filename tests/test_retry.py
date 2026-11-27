@@ -11,7 +11,7 @@ from whatsapp_e2ee import Conflict, payload
 from whatsapp_e2ee.delivery import Delivery
 from whatsapp_e2ee.prekeys import PreKeys
 from whatsapp_e2ee.retry import RetryManager, parse_retry, retry_receipt
-from whatsapp_e2ee.stanza import attributes, message_node, receive_message
+from whatsapp_e2ee.stanza import attributes, enc_node, message_node, receive_message
 from whatsapp_e2ee.transport import StanzaDelivery
 
 
@@ -127,6 +127,33 @@ def test_group_retry_force_distribution_current_recipient_only(tmp_path):
             authenticated_transport=True,
             current_group_devices=[b.address, c.address],
         )
+
+
+def test_pairwise_group_retry_recovers_original_and_subsequent_group_messages(tmp_path):
+    a, b, c = [endpoint(tmp_path / (n + ".db"), n) for n in "abc"]
+    group = "1000001@g.us"
+    a.prepare_group_delivery("original", group, payload.text("hello group"), [b.address],
+                             bundles={b.address: advertised(b)})
+    request = incoming_retry(b, bundle=advertised(b), group=group)
+    manager = RetryManager(a)
+    with pytest.raises(ValueError, match="current group recipient"):
+        manager.prepare(request, authenticated_transport=True, current_group_devices=[c.address], group_pairwise=True)
+    attempt = manager.prepare(request, authenticated_transport=True, current_group_devices=[b.address],
+                              group_pairwise=True)
+    packet, = attempt.packets
+    assert (packet.recipient, packet.device, packet.group) == (b.address.name, b.address.device_id, "")
+    outgoing = Node("message", {"id": "original", "to": group, "type": "text"},
+                    children=(enc_node(packet, count="1"),))
+    _, recovered = receive_message(b, deliver(outgoing, a.address, group=group), authenticated_transport=True)
+    parsed = payload.parse(recovered[-1])
+    assert parsed.conversation == "hello group"
+    assert parsed.sender_key_distribution_message.group_id == group
+
+    following = a.prepare_group_delivery("following", group, payload.text("next group message"), [b.address])
+    assert [packet.kind for packet in following] == ["skmsg"]
+    next_message = deliver(message_node("following", group, following), a.address, group=group)
+    assert receive_message(b, next_message, authenticated_transport=True)[1] == (payload.text("next group message"),)
+    assert manager.prepare(request, authenticated_transport=True, current_group_devices=[b.address]) == attempt
 
 
 @pytest.mark.parametrize(

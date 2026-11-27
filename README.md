@@ -10,7 +10,7 @@
 
 [English →](#en)
 
-用于 WhatsApp 单聊、群聊和媒体端到端加解密的 Python 工程。提供消息载荷封装、Signal 会话与预密钥、SenderKey 分发、多设备路由、SQLite 持久投递、协议重试，以及媒体加解密和可恢复下载。网络收发通过调用方提供的传输适配器接入。
+用于 WhatsApp 单聊、群聊和媒体端到端加解密的 Python 工程。提供消息载荷封装、Signal 会话与预密钥、SenderKey 分发、多设备路由、持久投递、协议重试，以及媒体加解密和可恢复下载。网络收发通过调用方提供的传输适配器接入。
 
 ### 安装与运行
 
@@ -26,21 +26,20 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ../whatsapp-signal-protocol -e ../whatsapp-protocol-tree-node
 python -m pip install -e '.[test]'
-python examples/offline_demo.py
 python -m pytest -q
-ruff check src tests examples
+ruff check src tests
 python -m build
 ```
 
-[离线示例](examples/offline_demo.py) 展示本地端点之间的单聊、群聊和媒体处理。测试套件通过注入的传输回调运行；默认测试边界阻止建立网络连接。构建命令生成 wheel 和源码分发包。
+离线协议测试覆盖本地端点之间的单聊、群聊和媒体处理。测试套件通过注入的传输回调运行；默认测试边界阻止建立网络连接。构建命令生成 wheel 和源码分发包。
 
 ### 模块与目录
 
-运行时代码采用浅层 `src/whatsapp_e2ee/` 布局，离线测试位于 `tests/`，可运行示例位于 `examples/`。各运行时模块通过 `__all__` 声明公开接口，内部使用绝对导入。
+运行时代码采用浅层 `src/whatsapp_e2ee/` 布局，离线测试位于 `tests/`。各运行时模块通过 `__all__` 声明公开接口，内部使用绝对导入。
 
 | 模块 | 职责 |
 | --- | --- |
-| `database`、`store`、`prekeys` | SQLite WAL/FULL、嵌套事务；身份、Curve/KEM 预密钥、active SPK、session 和 SenderKey；持久 ID 分配与显式轮换。 |
+| `store`、`prekeys` | 调用方提供事务及持久存储；身份、Curve/KEM 预密钥、active SPK、session 和 SenderKey；持久 ID 分配与显式轮换。 |
 | `client`、`outbox`、`receiving`、`packets` | 单聊 v3/v4、群 SKDM/skmsg；原子 outbox/inbox、预密钥消费、事件去重和协议重试接收。 |
 | `payload` | 文本、引用、提及、转发上下文、deviceSent、SKDM、媒体描述符、缩略图和扫描布局字段；保留未知字段。 |
 | `devices`、`addressing`、`device_discovery`、`device_directory`、`device_notifications`、`routing` | 设备查询、PN/LID 别名、设备缓存、参与者哈希、逐设备分发和自身关联设备包装；`devices` 保留兼容导入入口。 |
@@ -51,18 +50,19 @@ python -m build
 | `media`、`media_files` | mediaKey/KDF、CBC/MAC、双摘要、文件流、sidecar、认证块缓存和完整文件发布。 |
 | `media_jobs`、`media_layout`、`media_transfer`、`upload_coordination` | 大文件准备、密钥创建时间、缩略图绑定、扫描布局、HTTP 适配，以及上传互斥、恢复与对账。 |
 
-`Client` 组合 `Outbox` 与 `MessageReceiver`：发送方在同一事务中推进密钥状态并保存密文，接收方在认证解密后提交 inbox、去重记录和业务事件。`database` 管理连接、schema 与事务，`store` 提供协议记录存取。
+`Client` 组合 `Outbox` 与 `MessageReceiver`：发送方在同一事务中推进密钥状态并保存密文，接收方在认证解密后提交 inbox、去重记录和业务事件。`SignalStore` 提供协议记录编码，应用的 MongoDB 适配器实现记录读写及事务。
 
-包根入口以及 `client.Packet`、`client.Conflict`、`store.Database` 和 `devices` 的兼容接口继续可用，重导出与职责模块中的对象相同。`Packet`、`Conflict` 和设备数据类保留兼容的 pickle 模块路径；SQLite 使用 JSON 与字节记录。地址 account/domain/device、session scope/type 和 SenderKey bucket 分开绑定，PN/LID 别名绑定不会自动迁移身份或会话。
+包根入口以及 `client.Packet`、`client.Conflict` 和 `devices` 的兼容接口继续可用，重导出与职责模块中的对象相同。`Packet`、`Conflict` 和设备数据类保留兼容的 pickle 模块路径。地址 account/domain/device、session scope/type 和 SenderKey bucket 分开绑定，PN/LID 别名绑定不会自动迁移身份或会话。
 
 ### 初始化与预密钥
 
+下面的 `store` 由调用方提供。在 WhatsApp 工作区中，每台设备使用独立的 MongoDB Signal 存储。
+
 ```python
 from signal_protocol import SignalProtocolAddress
-from whatsapp_e2ee import Client, Database, SQLiteStore
+from whatsapp_e2ee import Client
 from whatsapp_e2ee.prekeys import PreKeys
 
-store = SQLiteStore(Database("local.db"), "local-device")
 store.initialize()  # 显式初始化；已有身份保持不变。
 client = Client(store, SignalProtocolAddress("15550001@s.whatsapp.net", 1))
 keys = PreKeys(client)
@@ -100,11 +100,11 @@ wire = queue.prepare("message-id", peer.name)
 
 接收入口为 `stanza.receive_message(..., authenticated_transport=True, own_device_check=...)`。传输边界提供认证结果，可信设备目录负责自身设备判定。群 SKDM 与正文共用外部消息 ID，使用独立内部去重槽并在同一事务中处理。经过认证的合法重试可以推进会话状态，但不得改变逻辑正文，业务事件只提交一次。
 
-`own_device_check` 在接收事务内执行，只做本地判定；查询设备目录时须复用客户端的同一个 `Database` 实例。自身设备判定与接收提交使用同一事务，避免并发撤销别名后仍使用旧判定接收自身设备副本。
+`own_device_check` 在接收事务内执行，只做本地判定；查询设备目录时须复用客户端的同一个事务上下文。自身设备判定与接收提交使用同一事务，避免并发撤销别名后仍使用旧判定接收自身设备副本。
 
 投递、媒体上传、上传对账、`MediaJobs.prepare_file()`、分块下载和 `RangeDownload.finalize()` 必须在关联数据库的外层事务结束后调用；存在活动事务时抛出 `RuntimeError`，防止网络回调或文件发布依赖尚未提交的检查点。
 
-SQLite 主动回滚整个事务时，所有外层 `atomic()` 块一起失效，并保留原始数据库异常。即使调用方捕获异常，也必须退出最外层事务后才能重试，后续会话与 outbox 写入不能独立提交。只回滚到保存点的普通失败仍允许外层事务继续。
+数据库事务失败时，从最外层事务重试。Signal、outbox 和业务记录在同一事务内提交。
 
 `pending_events()` 读取待处理事件，`acknowledge_event(id)` 标记事件完成。server ACK 与接收设备的 delivery/read 回执分开处理；逐目标回执保持单调状态。
 
@@ -124,7 +124,7 @@ SQLite 主动回滚整个事务时，所有外层 `atomic()` 块一起失效，�
 
 接收方按 key ID 与签名公钥共同区分 SenderKey 代次。同代 SKDM 合并检查点，保留最多 2000 个跳过的消息密钥，不回退接收链；较早的合法检查点可补齐 2000 步以内的历史缺口。更大的前向检查点直接接续，并保留已有缓存，不进行无限派生；仅有较晚检查点不能还原更早的缺失密钥，应保留原分发批次或发起协议重试。接收记录最多保留五个不同代次，重复分发不占用额外代次；轮换发生 key ID 碰撞时通过签名选择对应代次。旧格式的重复记录在接收时合并，SKDM 必须通过绑定群上下文的单聊密文传递。链密钥长度、检查点冲突、签名或后续提交失败时，接收链、单聊会话、inbox 与事件一并回滚。
 
-多设备发送和群初始化的别名、成员校验与持久化共用事务。传给 `prepare_chat` 的目录必须与客户端共用 `Database` 实例和 `owner`。设备 99 默认从对应的 PN/LID 账号读取自身设备快照，发送地址仍保留 `hosted/hosted.lid` 域，且不向本机设备发送副本。
+多设备发送和群初始化的别名、成员校验与持久化共用事务。传给 `prepare_chat` 的目录必须与客户端共用事务上下文和 `owner`。设备 99 默认从对应的 PN/LID 账号读取自身设备快照，发送地址仍保留 `hosted/hosted.lid` 域，且不向本机设备发送副本。
 
 ### 媒体处理
 
@@ -132,11 +132,11 @@ SQLite 主动回滚整个事务时，所有外层 `atomic()` 块一起失效，�
 
 `Uploads` 与下载函数接收显式 transport 回调；调用方提供端点、认证头和网络实现。上传中断后保留 `in_flight/unknown`，先对账为 found/absent/unknown；unknown 状态不自动重新 POST。
 
-同一数据库、owner 和媒体任务 ID 的发送与对账在工作者之间互斥，竞争操作抛出 `UploadUncertain`；无关任务可独立执行。持久数据库使用旁边的 `.wa-upload-locks/` 协调线程、独立连接与进程，回调期间不持有 SQLite 事务。工作者运行时须保留并共享这些锁文件；进程退出会释放操作锁，原有不确定检查点仍须显式对账。传输与查询回调须同步完成或终止本地操作，不能在返回后继续后台发送；absent 必须来自权威查询，不能由等待时长推断。
+同一数据库、owner 和媒体任务 ID 的发送与对账在工作者之间互斥，竞争操作抛出 `UploadUncertain`；无关任务可独立执行。MongoDB 工作区使用工作目录锁保证单进程持有，并在进程内按任务协调。网络回调在事务外执行，原有不确定检查点须显式对账。传输与查询回调须同步完成或终止本地操作，不能在返回后继续后台发送；absent 必须来自权威查询，不能由等待时长推断。
 
 互斥层只将获取锁时的竞争失败转换为 `UploadUncertain`；回调异常与取消不被互斥层改写，退出时释放操作锁。
 
-POSIX `fork()` 后，子进程关闭继承的上传锁句柄并重建本地互斥状态，不解锁父进程持有的操作。子进程须重新打开 `Database` 并创建新的上传或对账操作，不能继续继承的活跃回调或数据库连接。父进程操作未结束时，新操作仍被拒绝；结束后按持久化状态恢复，不自动重发。
+POSIX `fork()` 后，子进程关闭继承的上传锁句柄并重建本地互斥状态，不解锁父进程持有的操作。子进程须重新打开持久存储 并创建新的上传或对账操作，不能继续继承的活跃回调或数据库连接。父进程操作未结束时，新操作仍被拒绝；结束后按持久化状态恢复，不自动重发。
 
 上传成功记录与待对账状态独立于本地密文缓存保存。即使缓存被清理，已成功上传仍返回原回执，结果不确定时仍要求先对账，不会自动重新 POST。只有新的上传尝试才校验本地密文；对账确认 absent 后若缓存缺失或损坏，须先用相同源文件和已保留的 key 显式重建，再重新上传。显式重建不改变原密钥、创建时间或已有成功记录。
 
@@ -166,7 +166,7 @@ POSIX `fork()` 后，子进程关闭继承的上传锁句柄并重建本地互�
 
 [← 中文](#zh)
 
-A Python project for WhatsApp end-to-end encryption of direct messages, group messages, and media. It provides message payloads, Signal sessions and prekeys, SenderKey distribution, multi-device routing, durable SQLite delivery, protocol retries, media encryption and decryption, and resumable downloads. Callers connect network operations through explicit transport adapters.
+A Python project for WhatsApp end-to-end encryption of direct messages, group messages, and media. It provides message payloads, Signal sessions and prekeys, SenderKey distribution, multi-device routing, durable delivery, protocol retries, media encryption and decryption, and resumable downloads. Callers connect network operations through explicit transport adapters.
 
 ### Installation and execution
 
@@ -182,21 +182,20 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ../whatsapp-signal-protocol -e ../whatsapp-protocol-tree-node
 python -m pip install -e '.[test]'
-python examples/offline_demo.py
 python -m pytest -q
-ruff check src tests examples
+ruff check src tests
 python -m build
 ```
 
-The [offline example](examples/offline_demo.py) demonstrates direct messaging, group messaging, and media processing between local endpoints. The test suite uses injected transport callbacks; its default boundary blocks network connections. The build command generates a wheel and a source distribution.
+The offline protocol tests cover direct messages, group messages, and media processing between local endpoints. The test suite uses injected transport callbacks; its default boundary blocks network connections. The build command generates a wheel and a source distribution.
 
 ### Modules and directories
 
-Runtime code uses a shallow `src/whatsapp_e2ee/` layout, offline tests live in `tests/`, and runnable examples live in `examples/`. Each runtime module declares its public interface through `__all__` and uses absolute internal imports.
+Runtime code uses a shallow `src/whatsapp_e2ee/` layout, offline tests live in `tests/`. Each runtime module declares its public interface through `__all__` and uses absolute internal imports.
 
 | Modules | Responsibility |
 | --- | --- |
-| `database`, `store`, `prekeys` | SQLite WAL/FULL and nested transactions; identities, Curve/KEM prekeys, active SPK, sessions, and SenderKeys; persistent ID allocation and explicit rotation. |
+| `store`, `prekeys` | Caller-provided transactions and storage; identities, Curve/KEM prekeys, active SPK, sessions, and SenderKeys; persistent ID allocation and explicit rotation. |
 | `client`, `outbox`, `receiving`, `packets` | Direct v3/v4 messages and group SKDM/skmsg; atomic outbox/inbox, prekey consumption, event deduplication, and reception of protocol retries. |
 | `payload` | Text, quotes, mentions, forwarding context, deviceSent, SKDM, media descriptors, thumbnails, and scan layout fields; unknown fields are preserved. |
 | `devices`, `addressing`, `device_discovery`, `device_directory`, `device_notifications`, `routing` | Device discovery, PN/LID aliases, device caches, participant hashes, per-device distribution, and linked-device wrappers; `devices` retains compatible import paths. |
@@ -207,18 +206,19 @@ Runtime code uses a shallow `src/whatsapp_e2ee/` layout, offline tests live in `
 | `media`, `media_files` | mediaKey/KDF, CBC/MAC, dual hashes, file streams, sidecars, authenticated chunk caches, and complete-file publication. |
 | `media_jobs`, `media_layout`, `media_transfer`, `upload_coordination` | Large-file preparation, key creation time, thumbnail binding, scan layouts, HTTP adapters, and upload exclusion, recovery, and reconciliation. |
 
-`Client` composes `Outbox` and `MessageReceiver`: senders advance key state and persist ciphertext in the same transaction, while receivers commit the inbox, deduplication records, and business events after authenticated decryption. `database` owns connections, the schema, and transactions; `store` provides protocol record access.
+`Client` composes `Outbox` and `MessageReceiver`: senders advance key state and persist ciphertext in the same transaction, while receivers commit the inbox, deduplication records, and business events after authenticated decryption. `SignalStore` defines protocol record encoding. The application MongoDB adapter supplies record access and transactions.
 
-The package root and compatibility interfaces in `client.Packet`, `client.Conflict`, `store.Database`, and `devices` remain available. Re-exports refer to the same objects as the focused modules. `Packet`, `Conflict`, and device data classes retain compatible pickle module paths; SQLite uses JSON and byte records. Address account/domain/device, session scope/type, and SenderKey bucket are bound separately. Binding a PN/LID alias does not automatically migrate identities or sessions.
+The package root and compatibility interfaces in `client.Packet`, `client.Conflict`, and `devices` remain available. Re-exports refer to the same objects as the focused modules. `Packet`, `Conflict`, and device data classes retain compatible pickle module paths. Address account/domain/device, session scope/type, and SenderKey bucket are bound separately. Binding a PN/LID alias does not automatically migrate identities or sessions.
 
 ### Initialization and prekeys
 
+Supply a device-scoped `store` from the application. Each WhatsApp workspace device uses its own MongoDB Signal store.
+
 ```python
 from signal_protocol import SignalProtocolAddress
-from whatsapp_e2ee import Client, Database, SQLiteStore
+from whatsapp_e2ee import Client
 from whatsapp_e2ee.prekeys import PreKeys
 
-store = SQLiteStore(Database("local.db"), "local-device")
 store.initialize()  # Explicit initialization; an existing identity is preserved.
 client = Client(store, SignalProtocolAddress("15550001@s.whatsapp.net", 1))
 keys = PreKeys(client)
@@ -256,11 +256,11 @@ Message IDs for sending and receiving must be nonempty strings; invalid IDs are 
 
 The receive entry point is `stanza.receive_message(..., authenticated_transport=True, own_device_check=...)`. The transport boundary supplies authentication results, and a trusted device directory determines whether a sender is a local linked device. Group SKDM and content share an external message ID, use separate internal deduplication slots, and are processed in the same transaction. Authenticated valid retries may advance session state but cannot change the logical body; business events are committed once.
 
-`own_device_check` runs inside the receive transaction and must perform only local checks. Device-directory queries must reuse the client's same `Database` instance. Own-device classification and receive acceptance share one transaction, preventing concurrent alias revocation from leaving a stale authorization for a linked-device copy.
+`own_device_check` runs inside the receive transaction and must perform only local checks. Device-directory queries must reuse the client's same transaction context. Own-device classification and receive acceptance share one transaction, preventing concurrent alias revocation from leaving a stale authorization for a linked-device copy.
 
 Call dispatch, media upload, upload reconciliation, `MediaJobs.prepare_file()`, range download, and `RangeDownload.finalize()` after the associated database's outer transaction has ended. An active transaction raises `RuntimeError`, preventing network callbacks or file publication from relying on uncommitted checkpoints.
 
-If SQLite rolls back the entire transaction, all enclosing `atomic()` blocks become unusable and the original database exception is preserved. Even if the caller catches that exception, it must exit the outermost transaction before retrying; later session and outbox writes cannot commit independently. An ordinary failure rolled back to a savepoint still allows the outer transaction to continue.
+Retry a failed transaction from its outermost boundary. Signal state, outbox, and application records commit together.
 
 `pending_events()` reads pending events, and `acknowledge_event(id)` marks an event complete. Server ACKs are handled separately from recipient-device delivery/read receipts; per-target receipt state is monotonic.
 
@@ -280,7 +280,7 @@ Group protocol retries check the caller's current device list, the persisted gro
 
 Receivers distinguish SenderKey generations by both key ID and signing public key. Same-generation SKDMs merge checkpoints, retain at most 2000 skipped message keys, and never rewind the receiving chain. An earlier valid checkpoint can fill historical gaps within 2000 steps. Larger forward checkpoints resume directly while preserving existing cached keys, without unbounded derivation. A later checkpoint alone cannot recover earlier missing keys; retain the original distribution batch or request a protocol retry. Receiving records retain at most five distinct generations, and repeat distributions do not consume additional generation slots. Signatures select the matching generation when rotated key IDs collide. Legacy duplicate records merge during reception. SKDMs must arrive in pairwise ciphertext bound to the group context. Invalid chain-key lengths, conflicting checkpoints, signature failures, or subsequent commit failures roll back the receiving chain, pairwise session, inbox, and events together.
 
-Alias and membership checks for multi-device sends and group initialization share the persistence transaction. A directory passed to `prepare_chat` must share the client's `Database` instance and `owner`. Device 99 defaults to its corresponding PN/LID account for the own-device snapshot, retains its `hosted/hosted.lid` sending address, and excludes itself from linked-device copies.
+Alias and membership checks for multi-device sends and group initialization share the persistence transaction. A directory passed to `prepare_chat` must share the client's transaction context and `owner`. Device 99 defaults to its corresponding PN/LID account for the own-device snapshot, retains its `hosted/hosted.lid` sending address, and excludes itself from linked-device copies.
 
 ### Media processing
 
@@ -288,11 +288,11 @@ Alias and membership checks for multi-device sends and group initialization shar
 
 `Uploads` and download functions accept explicit transport callbacks. Callers provide endpoints, authentication headers, and network implementations. Interrupted uploads retain `in_flight/unknown` state and are first reconciled as found/absent/unknown; an unknown result does not automatically trigger another POST.
 
-Sending and reconciliation for the same database, owner, and media job ID are mutually exclusive across workers; competing operations raise `UploadUncertain`, while unrelated jobs can proceed independently. Persistent databases use the adjacent `.wa-upload-locks/` directory to coordinate threads, separate connections, and processes without holding a SQLite transaction during callbacks. Keep and share these lock files while workers run. Process exit releases operation ownership, but an uncertain checkpoint still requires explicit reconciliation. Transport and lookup callbacks must synchronously finish or terminate their local operation and must not continue sending in the background after returning. An absent result must come from an authoritative lookup, never elapsed time alone.
+Sending and reconciliation for the same database, owner, and media job ID are mutually exclusive across workers; competing operations raise `UploadUncertain`, while unrelated jobs can proceed independently. The MongoDB workspace uses a directory lock for exclusive process ownership and coordinates jobs in that process. Network callbacks run outside transactions. Uncertain checkpoints require explicit reconciliation. Transport and lookup callbacks must synchronously finish or terminate their local operation and must not continue sending in the background after returning. An absent result must come from an authoritative lookup, never elapsed time alone.
 
 The coordination layer converts only lock-acquisition contention into `UploadUncertain`. It preserves callback exceptions and cancellation and releases operation ownership on exit.
 
-After POSIX `fork()`, the child closes inherited upload-lock handles and rebuilds local ownership state without unlocking the parent's operations. The child must reopen `Database` and start new upload or reconciliation operations rather than continue inherited active callbacks or database connections. New operations remain excluded while the parent owns the job; afterward they recover from durable state without automatic retransmission.
+After POSIX `fork()`, the child closes inherited upload-lock handles and rebuilds local ownership state without unlocking the parent's operations. The child must reopen its persistent storage and start new upload or reconciliation operations rather than continue inherited active callbacks or database connections. New operations remain excluded while the parent owns the job; afterward they recover from durable state without automatic retransmission.
 
 Successful upload records and pending reconciliation state persist independently of the local encrypted cache. If the cache is removed, a completed upload still returns its recorded receipt, and an uncertain upload still requires reconciliation without an automatic new POST. Only a new upload attempt validates local ciphertext. After an absent result, a missing or damaged cache must be explicitly rebuilt from the same source file and retained key before another upload. Explicit rebuilding preserves the original key, creation time, and any successful upload record.
 

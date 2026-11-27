@@ -250,11 +250,16 @@ def download_file(url, transport, destination, media, *, headers=()):
             os.unlink(temporary)
 
 
-class _MultipartBody:
-    def __init__(self, media, boundary):
+class MultipartBody:
+    """Stream one authenticated encrypted object as a single multipart file field."""
+
+    def __init__(self, media, boundary, *, include_filename=True):
         self.media = media
+        disposition = 'Content-Disposition: form-data; name="file"'
+        if include_filename:
+            disposition += '; filename="blob"'
         self.prefix = (
-            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="blob"\r\n'
+            f"--{boundary}\r\n{disposition}\r\n"
             "Content-Type: application/octet-stream\r\n\r\n"
         ).encode()
         self.suffix = f"\r\n--{boundary}--\r\n".encode()
@@ -440,7 +445,7 @@ class Uploads:
             )
             self._write(id, attempt)
         boundary = "wa-e2ee-" + attempt["request_id"]
-        body = _MultipartBody(media, boundary)
+        body = MultipartBody(media, boundary)
         supplied.update(
             {
                 "content-type": "multipart/form-data; boundary=" + boundary,
@@ -499,6 +504,7 @@ __all__ = [
     "Response",
     "UploadReceipt",
     "Reconciliation",
+    "MultipartBody",
     "read_response",
     "download_range",
     "download_all",

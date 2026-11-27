@@ -2,7 +2,9 @@
 
 from signal_protocol import SignalProtocolAddress
 
-from whatsapp_e2ee import Client, Database, SQLiteStore
+from whatsapp_e2ee import Client
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 
 
 def endpoint(path, name):

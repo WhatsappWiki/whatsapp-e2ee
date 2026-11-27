@@ -2,27 +2,31 @@
 
 import importlib
 import pkgutil
+from pathlib import Path
 
 import pytest
 
 import whatsapp_e2ee
-from whatsapp_e2ee import Conflict, Database, Packet, SQLiteStore
+from whatsapp_e2ee import Conflict, Packet
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.outbox import Outbox
 
 
 def test_explicit_exports_and_legacy_import_identity():
-    for info in pkgutil.iter_modules(whatsapp_e2ee.__path__):
+    for info in pkgutil.iter_modules([str(Path(whatsapp_e2ee.__file__).parent)]):
         module = importlib.import_module(f"whatsapp_e2ee.{info.name}")
         assert len(module.__all__) == len(set(module.__all__))
         assert all(hasattr(module, name) for name in module.__all__)
-    from whatsapp_e2ee import client, database, devices, packets, store
+    from whatsapp_e2ee import client, devices, packets, store
     from whatsapp_e2ee.device_directory import DeviceDirectory
     from whatsapp_e2ee.device_discovery import Device, parse_discovery
     from whatsapp_e2ee.device_notifications import DeviceNotifications
 
     assert client.Packet is packets.Packet is Packet
     assert client.Conflict is packets.Conflict is Conflict
-    assert store.Database is database.Database is Database
+    assert issubclass(SQLiteStore, store.SignalStore)
+    assert not hasattr(whatsapp_e2ee, "Database")
     assert devices.DeviceDirectory is DeviceDirectory
     assert devices.Device is Device
     assert devices.parse_discovery is parse_discovery

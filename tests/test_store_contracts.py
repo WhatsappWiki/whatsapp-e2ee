@@ -15,7 +15,9 @@ from signal_protocol.groups import GroupSessionBuilder, SenderKeyName
 from signal_protocol.store import Direction, InMemorySignalProtocolStore
 from test_client import bundle, endpoint
 
-from whatsapp_e2ee import Database, SQLiteStore, payload
+from whatsapp_e2ee import payload
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 
 
 def test_sqlite_and_memory_store_contract(tmp_path):

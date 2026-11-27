@@ -27,6 +27,8 @@ INFO = {
     "link-thumbnail": "WhatsApp Link Thumbnail Keys",
     "sticker-pack": "WhatsApp Sticker Pack Keys",
     "sticker-pack-thumbnail": "WhatsApp Sticker Pack Thumbnail Keys",
+    "group-history": "Group History",
+    "app-state": "WhatsApp App State Keys",
 }
 
 

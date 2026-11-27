@@ -6,7 +6,9 @@ from signal_protocol import SignalProtocolAddress
 from signal_protocol.exceptions import InvalidMessageException, NoSessionException
 from test_client import bundle, endpoint
 
-from whatsapp_e2ee import Client, Conflict, Database, SQLiteStore, payload
+from whatsapp_e2ee import Client, Conflict, payload
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.delivery import Delivery
 from whatsapp_e2ee.media import encrypt
 from whatsapp_e2ee.media_jobs import MediaJobs
@@ -147,7 +149,9 @@ def test_multiprocess_ratchet_atomicity(tmp_path):
     b.receive("initial", a.address, first)
     script = """
 import sys
-from whatsapp_e2ee import Client, Database, SQLiteStore, payload
+from whatsapp_e2ee import Client, payload
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from signal_protocol import SignalProtocolAddress
 s = SQLiteStore(Database(sys.argv[1]), "a")
 c = Client(s, SignalProtocolAddress("a@s.whatsapp.net", 1))

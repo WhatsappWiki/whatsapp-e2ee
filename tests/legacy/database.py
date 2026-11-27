@@ -42,6 +42,10 @@ class Database:
             )
             self.connection.execute("PRAGMA user_version=1")
 
+    def upload_lock_path(self):
+        with self.lock:
+            return next(row[2] for row in self.connection.execute("PRAGMA database_list") if row[1] == "main")
+
     @contextmanager
     def atomic(self):
         with self.lock:

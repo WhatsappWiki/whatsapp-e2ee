@@ -1,0 +1,519 @@
+
+wa_e2ee_message.protowa_e2ee"6
+Distribution
+group_id (	
+distribution ("\
+MediaDomainInfo1
+media_key_domain (2.wa_e2ee.MediaKeyDomain
+e2ee_media_key ("∑
+DeviceListMetadata
+sender_key_hash (
+sender_timestamp (
+sender_key_indexes (B7
+sender_account_type (2.wa_e2ee.DeviceAccountType9
+receiver_account_type (2.wa_e2ee.DeviceAccountType
+recipient_key_hash (
+recipient_timestamp	 (!
+recipient_key_indexes
+ (B"à
+FeatureEligibilities
+cannot_be_reacted_to (
+cannot_be_ranked (
+can_be_reshared (
+can_receive_multi_react ("∞
+ContextInfo
+	stanza_id (	
+participant (	(
+quoted_message (2.wa_e2ee.Message
+
+remote_jid (	
+mentioned_jid (	
+forwarding_score (
+is_forwarded (
+
+expiration (#
+ephemeral_setting_timestamp (
+ephemeral_shared_secret (%
+entry_point_conversion_source (	"
+entry_point_conversion_app (	,
+$entry_point_conversion_delay_seconds (4
+disappearing_mode  (2.wa_e2ee.DisappearingMode<
+feature_eligibilities1 (2.wa_e2ee.FeatureEligibilities3
+paired_media_type; (2.wa_e2ee.PairedMediaType5
+status_source_type@ (2.wa_e2ee.StatusSourceType.
+forward_originC (2.wa_e2ee.ForwardOrigin
+non_jid_mentionsF ((
+quoted_typeG (2.wa_e2ee.QuotedType3
+media_domain_infoJ (2.wa_e2ee.MediaDomainInfo
+poster_status_idO (	"ê
+MessageAssociation2
+association_type (2.wa_e2ee.AssociationType/
+parent_message_key (2.wa_e2ee.MessageKey
+message_index ("Ã
+MessageContextInfo9
+device_list_metadata (2.wa_e2ee.DeviceListMetadata$
+device_list_metadata_version (
+message_secret (
+padding_bytes ('
+message_add_on_duration_in_secs (C
+message_add_on_expiry_type	 (2.wa_e2ee.MessageAddOnExpiryType8
+message_association
+ (2.wa_e2ee.MessageAssociation"Œ
+FaviconMMSMetadata
+thumbnail_direct_path (	
+thumbnail_sha256 (
+thumbnail_enc_sha256 (
+	media_key (
+media_key_timestamp (
+thumbnail_height (
+thumbnail_width ("œ
+ExtendedText
+text (	
+matched_text (	
+description (	
+title (	
+	text_argb (
+background_argb (%
+font	 (2.wa_e2ee.StatusTextFont*
+preview_type
+ (2.wa_e2ee.PreviewType
+jpeg_thumbnail (*
+context_info (2.wa_e2ee.ContextInfo
+thumbnail_direct_path (	
+thumbnail_sha256 (
+thumbnail_enc_sha256 (
+	media_key (
+media_key_timestamp (
+thumbnail_height (
+thumbnail_width (?
+invite_link_group_type_v2 (2.wa_e2ee.InviteLinkGroupType9
+favicon_mms_metadata! (2.wa_e2ee.FaviconMMSMetadata"W
+
+DeviceSent
+destination_jid (	!
+message (2.wa_e2ee.Message
+phash (	"Î
+Image
+	media_key (
+file_sha256 (
+file_enc_sha256	 (
+direct_path (	
+file_length (
+media_key_timestamp (*
+context_info (2.wa_e2ee.ContextInfo
+url (	
+mimetype (	
+caption (	
+height (
+width (
+jpeg_thumbnail (
+first_scan_sidecar (
+first_scan_length (
+scans_sidecar (
+scan_lengths (
+mid_quality_file_sha256 (#
+mid_quality_file_enc_sha256 (
+	view_once (
+thumbnail_direct_path (	
+thumbnail_sha256 (
+thumbnail_enc_sha256 (3
+image_source_type (2.wa_e2ee.ImageSourceType"Ö
+Video
+	media_key (
+file_sha256 (
+file_enc_sha256 (
+direct_path (	
+file_length (
+media_key_timestamp (*
+context_info (2.wa_e2ee.ContextInfo
+url (	
+mimetype (	
+seconds (
+caption (	
+gif_playback (
+height	 (
+width
+ (
+jpeg_thumbnail (
+streaming_sidecar (
+	view_once (
+thumbnail_direct_path (	
+thumbnail_sha256 (
+thumbnail_enc_sha256 (5
+-external_share_full_video_duration_in_seconds ("∏
+Audio
+	media_key (
+file_sha256 (
+file_enc_sha256 (
+direct_path	 (	
+file_length (
+media_key_timestamp
+ (*
+context_info (2.wa_e2ee.ContextInfo
+url (	
+mimetype (	
+seconds (
+ptt (
+streaming_sidecar (
+waveform (
+	view_once ("∆
+Document
+	media_key (
+file_sha256 (
+file_enc_sha256	 (
+direct_path
+ (	
+file_length (
+media_key_timestamp (*
+context_info (2.wa_e2ee.ContextInfo
+url (	
+mimetype (	
+title (	
+
+page_count (
+	file_name (	
+thumbnail_direct_path (	
+thumbnail_sha256 (
+thumbnail_enc_sha256 (
+jpeg_thumbnail (
+thumbnail_height (
+thumbnail_width (
+caption (	"ß
+Sticker
+	media_key (
+file_sha256 (
+file_enc_sha256 (
+direct_path (	
+file_length	 (
+media_key_timestamp
+ (*
+context_info (2.wa_e2ee.ContextInfo
+url (	
+mimetype (	
+height (
+width (
+is_animated (
+png_thumbnail ("R
+
+MessageKey
+
+remote_jid (	
+from_me (
+
+id (	
+participant (	"m
+Reaction 
+key (2.wa_e2ee.MessageKey
+text (	
+grouping_key (	
+sender_timestamp_ms ("i
+EncryptedReaction/
+target_message_key (2.wa_e2ee.MessageKey
+enc_payload (
+enc_iv ("U
+MediaNotify
+express_path_url (	
+file_enc_sha256 (
+file_length ("´
+DisappearingMode1
+	initiator (2.wa_e2ee.DisappearingInitiator-
+trigger (2.wa_e2ee.DisappearingTrigger
+initiator_device_jid (	
+initiated_by_me ("æ
+Protocol 
+key (2.wa_e2ee.MessageKey#
+type (2.wa_e2ee.ProtocolType
+ephemeral_expiration (#
+ephemeral_setting_timestamp (4
+disappearing_mode (2.wa_e2ee.DisappearingMode(
+edited_message (2.wa_e2ee.Message
+timestamp_ms (2
+media_notify_message (2.wa_e2ee.MediaNotify"j
+	PinInChat 
+key (2.wa_e2ee.MessageKey
+type (2.wa_e2ee.PinType
+sender_timestamp_ms ("p
+
+KeepInChat 
+key (2.wa_e2ee.MessageKey*
+	keep_type (2.wa_e2ee.KeepInChatType
+timestamp_ms ("+
+Edited!
+message (2.wa_e2ee.Message"ü
+SecretEncrypted/
+target_message_key (2.wa_e2ee.MessageKey
+enc_payload (
+enc_iv (6
+secret_enc_type (2.wa_e2ee.SecretEncryptionType"s
+Contact
+display_name (	
+vcard (	*
+context_info (2.wa_e2ee.ContextInfo
+is_self_contact ("u
+ContactsArray
+display_name (	"
+contacts (2.wa_e2ee.Contact*
+context_info (2.wa_e2ee.ContextInfo"≤
+Location
+degrees_latitude (
+degrees_longitude (
+name (	
+address (	
+url (	
+is_live (
+accuracy_in_meters (
+speed_in_mps (-
+%degrees_clockwise_from_magnetic_north	 (
+comment (	
+jpeg_thumbnail (*
+context_info (2.wa_e2ee.ContextInfo"Ä
+Album
+caption (	
+expected_image_count (
+expected_video_count (*
+context_info (2.wa_e2ee.ContextInfo"4
+AssociatedChild!
+message (2.wa_e2ee.Message"8
+DocumentWithCaption!
+message (2.wa_e2ee.Message"
+
+PollOption
+name (	"Ω
+PollCreation
+question (	$
+options (2.wa_e2ee.PollOption 
+selectable_options_count (*
+context_info (2.wa_e2ee.ContextInfo
+content_type (
+	poll_type ("-
+PollVoteSelection
+selected_options ("1
+PollVoteEncryption
+payload (
+
+iv ("F
+PollVoteMetadata
+question_hash (
+last_edit_stanza_id (	"®
+
+PollUpdate%
+poll_key (2.wa_e2ee.MessageKey)
+vote (2.wa_e2ee.PollVoteEncryption+
+metadata (2.wa_e2ee.PollVoteMetadata
+sender_timestamp_ms ("´
+Event*
+context_info (2.wa_e2ee.ContextInfo
+canceled (
+title (	
+description (	#
+location (2.wa_e2ee.Location
+	join_link (	
+
+start_time (
+end_time (
+extra_guests_allowed	 (
+schedule_call
+ (
+has_reminder (
+reminder_offset ("n
+EventResponse,
+response (2.wa_e2ee.EventResponseType
+timestamp_ms (
+extra_guest_count ("e
+EncryptedEventResponse&
+	event_key (2.wa_e2ee.MessageKey
+enc_payload (
+enc_iv ("ñ
+Message
+conversation (	>
+sender_key_distribution_message (2.wa_e2ee.Distribution)
+contact_message (2.wa_e2ee.Contact+
+location_message (2.wa_e2ee.Location4
+extended_text_message (2.wa_e2ee.ExtendedText+
+protocol_message (2.wa_e2ee.Protocol6
+contacts_array_message (2.wa_e2ee.ContactsArray0
+device_sent_message (2.wa_e2ee.DeviceSent9
+message_context_info# (2.wa_e2ee.MessageContextInfo+
+reaction_message. (2.wa_e2ee.Reaction7
+poll_creation_message_v11 (2.wa_e2ee.PollCreation0
+poll_update_message2 (2.wa_e2ee.PollUpdate1
+keep_in_chat_message3 (2.wa_e2ee.KeepInChatC
+document_with_caption_message5 (2.wa_e2ee.DocumentWithCaption8
+enc_reaction_message8 (2.wa_e2ee.EncryptedReaction'
+edited_message: (2.wa_e2ee.Edited/
+pin_in_chat_message? (2.wa_e2ee.PinInChat4
+poll_creation_message@ (2.wa_e2ee.PollCreation#
+ptv_messageB (2.wa_e2ee.Video%
+event_messageK (2.wa_e2ee.EventC
+enc_event_response_messageL (2.wa_e2ee.EncryptedEventResponse:
+secret_encrypted_messageR (2.wa_e2ee.SecretEncrypted%
+album_messageS (2.wa_e2ee.Album:
+associated_child_message[ (2.wa_e2ee.AssociatedChild%
+image_message (2.wa_e2ee.Image%
+video_message	 (2.wa_e2ee.Video%
+audio_message (2.wa_e2ee.Audio+
+document_message (2.wa_e2ee.Document)
+sticker_message (2.wa_e2ee.Sticker*^
+DeviceAccountType
+DEVICEACCOUNTTYPE_0 
+DEVICEACCOUNTTYPE_1
+DEVICEACCOUNTTYPE_2*
+PreviewType
+PREVIEWTYPE_0 
+PREVIEWTYPE_1
+PREVIEWTYPE_4
+PREVIEWTYPE_5
+PREVIEWTYPE_6
+PREVIEWTYPE_7*Å
+InviteLinkGroupType
+INVITELINKGROUPTYPE_0 
+INVITELINKGROUPTYPE_1
+INVITELINKGROUPTYPE_2
+INVITELINKGROUPTYPE_3*0
+
+QuotedType
+QUOTEDTYPE_0 
+QUOTEDTYPE_1*ç
+ForwardOrigin
+FORWARDORIGIN_0 
+FORWARDORIGIN_1
+FORWARDORIGIN_2
+FORWARDORIGIN_3
+FORWARDORIGIN_4
+FORWARDORIGIN_5*w
+EventResponseType
+EVENTRESPONSETYPE_0 
+EVENTRESPONSETYPE_1
+EVENTRESPONSETYPE_2
+EVENTRESPONSETYPE_3*¢
+SecretEncryptionType
+SECRETENCRYPTIONTYPE_0 
+SECRETENCRYPTIONTYPE_1
+SECRETENCRYPTIONTYPE_2
+SECRETENCRYPTIONTYPE_4
+SECRETENCRYPTIONTYPE_5*T
+MessageAddOnExpiryType
+MESSAGEADDONEXPIRYTYPE_1
+MESSAGEADDONEXPIRYTYPE_2*Â
+ProtocolType
+PROTOCOLTYPE_0 
+PROTOCOLTYPE_3
+PROTOCOLTYPE_4
+PROTOCOLTYPE_5
+PROTOCOLTYPE_6
+PROTOCOLTYPE_7
+PROTOCOLTYPE_8
+PROTOCOLTYPE_9	
+PROTOCOLTYPE_10
+
+PROTOCOLTYPE_11
+PROTOCOLTYPE_14
+PROTOCOLTYPE_16
+PROTOCOLTYPE_17
+PROTOCOLTYPE_18
+PROTOCOLTYPE_19
+PROTOCOLTYPE_20
+PROTOCOLTYPE_21
+PROTOCOLTYPE_22
+PROTOCOLTYPE_24
+PROTOCOLTYPE_25
+PROTOCOLTYPE_26
+PROTOCOLTYPE_27
+PROTOCOLTYPE_28
+PROTOCOLTYPE_29
+PROTOCOLTYPE_30
+PROTOCOLTYPE_31
+PROTOCOLTYPE_32 
+PROTOCOLTYPE_34"
+PROTOCOLTYPE_35#
+PROTOCOLTYPE_36$
+PROTOCOLTYPE_37%
+PROTOCOLTYPE_38&
+PROTOCOLTYPE_39'
+PROTOCOLTYPE_40(
+PROTOCOLTYPE_41)*ã
+DisappearingInitiator
+DISAPPEARINGINITIATOR_0 
+DISAPPEARINGINITIATOR_1
+DISAPPEARINGINITIATOR_2
+DISAPPEARINGINITIATOR_3*∑
+DisappearingTrigger
+DISAPPEARINGTRIGGER_0 
+DISAPPEARINGTRIGGER_1
+DISAPPEARINGTRIGGER_2
+DISAPPEARINGTRIGGER_3
+DISAPPEARINGTRIGGER_4
+DISAPPEARINGTRIGGER_5*6
+PinType
+	PINTYPE_0 
+	PINTYPE_1
+	PINTYPE_2*R
+KeepInChatType
+KEEPINCHATTYPE_0 
+KEEPINCHATTYPE_1
+KEEPINCHATTYPE_2*ø
+PairedMediaType
+PAIREDMEDIATYPE_0 
+PAIREDMEDIATYPE_1
+PAIREDMEDIATYPE_2
+PAIREDMEDIATYPE_3
+PAIREDMEDIATYPE_4
+PAIREDMEDIATYPE_5
+PAIREDMEDIATYPE_6
+PAIREDMEDIATYPE_7
+PAIREDMEDIATYPE_8
+PAIREDMEDIATYPE_9	
+PAIREDMEDIATYPE_10
+
+PAIREDMEDIATYPE_11
+PAIREDMEDIATYPE_12*¢
+StatusSourceType
+STATUSSOURCETYPE_0 
+STATUSSOURCETYPE_1
+STATUSSOURCETYPE_2
+STATUSSOURCETYPE_3
+STATUSSOURCETYPE_4
+STATUSSOURCETYPE_5*÷
+StatusTextFont
+STATUSTEXTFONT_0 
+STATUSTEXTFONT_1
+STATUSTEXTFONT_2
+STATUSTEXTFONT_3
+STATUSTEXTFONT_4
+STATUSTEXTFONT_5
+STATUSTEXTFONT_6
+STATUSTEXTFONT_7
+STATUSTEXTFONT_8*Ä
+AssociationType
+ASSOCIATIONTYPE_0 
+ASSOCIATIONTYPE_1
+ASSOCIATIONTYPE_2
+ASSOCIATIONTYPE_3
+ASSOCIATIONTYPE_5
+ASSOCIATIONTYPE_6
+ASSOCIATIONTYPE_7
+ASSOCIATIONTYPE_8
+ASSOCIATIONTYPE_9	
+ASSOCIATIONTYPE_10
+
+ASSOCIATIONTYPE_11
+ASSOCIATIONTYPE_12
+ASSOCIATIONTYPE_13
+ASSOCIATIONTYPE_15
+ASSOCIATIONTYPE_16
+ASSOCIATIONTYPE_17
+ASSOCIATIONTYPE_18
+ASSOCIATIONTYPE_19
+ASSOCIATIONTYPE_20
+ASSOCIATIONTYPE_21
+ASSOCIATIONTYPE_22*h
+MediaKeyDomain
+MEDIA_KEY_DOMAIN_UNKNOWN 
+MEDIA_KEY_DOMAIN_E2EE
+MEDIA_KEY_DOMAIN_NON_E2EE*`
+ImageSourceType
+
+USER_IMAGE 
+AI_GENERATED
+AI_MODIFIED
+RASTERIZED_TEXT_STATUSbproto2

@@ -119,6 +119,11 @@ class StanzaDelivery:
             # receipt must be applied to each ID by the caller's lookup layer.
             destination = parse_jid(a["to"])
             source = parse_jid(control.source)
+            # The direct SDK checks the authenticated LID-to-PN mapping before
+            # passing a PN-normalized ACK to the frozen delivery state.
+            linked_phone = a.get("peer_recipient_pn") if destination.server == "lid" else None
+            if source.server == "s.whatsapp.net" and linked_phone is not None:
+                destination = parse_jid(linked_phone)
             if (control.kind in ("server_ack", "error") or destination.server == "g.us") and (
                 source.user,
                 source.server,

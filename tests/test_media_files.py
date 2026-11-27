@@ -3,7 +3,8 @@ from dataclasses import replace
 
 import pytest
 
-from whatsapp_e2ee import Database, SQLiteStore
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.media import IntegrityError, encrypt, sidecar
 from whatsapp_e2ee.media_files import RangeDownload, decrypt_file, encrypt_file
 

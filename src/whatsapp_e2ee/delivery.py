@@ -18,18 +18,11 @@ class Delivery:
         return row is not None and int(row[0]) >= LEVELS["server_ack"]
 
     def _mark_submitted(self, id):
-        """Advance the outbox checkpoint inside the caller's transaction."""
-        self.store.db.connection.execute(
-            "UPDATE outbox SET state='submitted' WHERE owner=? AND id=? AND state='prepared'",
-            (self.store.owner, id),
-        )
+        self.store.mark_submitted(id)
 
     def prepared(self, id):
-        with self.store.db.atomic() as c:
-            row = c.execute(
-                "SELECT value FROM outbox WHERE owner=? AND id=?",
-                (self.store.owner, id),
-            ).fetchone()
+        with self.store.db.atomic():
+            row = self.store.get_prepared(id)
             if row is None:
                 raise KeyError(id)
             request = self.store._get("prepared-request", id)
@@ -48,12 +41,12 @@ class Delivery:
                 raise ValueError("Unknown prepared request schema")
             if not valid:
                 raise ValueError("Prepared message namespace mismatch")
-            return tuple(Packet.from_dict(d) for d in json.loads(row[0]))
+            return tuple(Packet.from_dict(d) for d in json.loads(row[1]))
 
     def dispatch(self, id, send):
         """send(id, packet) may be called again after an ambiguous failure.
 
-        This callback is never invoked under a SQLite transaction. Receipt state
+        This callback is never invoked under a storage transaction. Receipt state
         is packet-target scoped; group-member delivery is not inferred from it.
         """
         self.store.db.require_no_transaction()

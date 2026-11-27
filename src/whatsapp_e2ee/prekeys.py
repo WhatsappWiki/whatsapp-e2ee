@@ -4,9 +4,81 @@ The allocator never wraps or reuses consumed IDs. Active signed-key selection is
 an explicit persistent pointer, not a guess based on ID or insertion order.
 """
 
+import hashlib
+from dataclasses import dataclass
+
+from protocol_tree_node import Node
 from signal_protocol import Curve, KeyHelper, PreKeyBundle, PreKeyRecord
 
+from whatsapp_e2ee.stanza import one
 from whatsapp_e2ee.store import key
+
+
+@dataclass(frozen=True)
+class PreKeyDigest:
+    registration_id: int
+    key_type: int
+    signed_prekey_id: int
+    prekey_ids: tuple[int, ...]
+    digest: bytes
+    pq_ids: tuple[int, ...] | None = None
+    last_resort_id: int | None = None
+
+
+def _digest_field(node, size):
+    if node.attrs or node.children is not None or node.data is None or len(node.data) != size:
+        raise ValueError("Invalid prekey digest field: " + node.tag)
+    return node.data
+
+
+def _digest_ids(node):
+    if node.attrs or node.data is not None or any(item.tag != "id" for item in node.children or ()):
+        raise ValueError("Invalid prekey digest ID list")
+    return tuple(int.from_bytes(_digest_field(item, 3), "big") for item in node.children or ())
+
+
+def read_prekey_digest(node):
+    allowed = {"registration", "type", "skey", "list", "hash", "pq_list", "pq_last_resort_key"}
+    if (node.tag != "digest" or node.attrs or node.data is not None
+            or any(item.tag not in allowed for item in node.children or ())):
+        raise ValueError("Invalid prekey digest")
+
+    def nested_id(tag, *, required):
+        parent = one(node, tag, required=required)
+        if parent is None:
+            return None
+        if parent.attrs or parent.data is not None or len(parent.children or ()) != 1:
+            raise ValueError("Invalid prekey digest ID container: " + tag)
+        return int.from_bytes(_digest_field(one(parent, "id", required=True), 3), "big")
+
+    last_resort = nested_id("pq_last_resort_key", required=False)
+    pq_list = one(node, "pq_list")
+    return PreKeyDigest(
+        int.from_bytes(_digest_field(one(node, "registration", required=True), 4), "big"),
+        _digest_field(one(node, "type", required=True), 1)[0],
+        nested_id("skey", required=True),
+        _digest_ids(one(node, "list", required=True)),
+        _digest_field(one(node, "hash", required=True), 32 if last_resort is not None else 20),
+        _digest_ids(pq_list) if pq_list is not None else None,
+        last_resort,
+    )
+
+
+def classic_prekey_hash(identity, signed_public, signature, prekey_publics):
+    digest = hashlib.sha1(identity + signed_public + signature)
+    for public in prekey_publics:
+        digest.update(public)
+    return digest.digest()
+
+
+def classic_prekey_digest_node(registration_id, signed_prekey_id, prekey_ids, digest):
+    return Node("digest", children=(
+        Node("registration", data=registration_id.to_bytes(4, "big")),
+        Node("type", data=b"\x05"),
+        Node("skey", children=(Node("id", data=signed_prekey_id.to_bytes(3, "big")),)),
+        Node("list", children=tuple(Node("id", data=id.to_bytes(3, "big")) for id in prekey_ids)),
+        Node("hash", data=digest),
+    ))
 
 
 class PreKeys:
@@ -101,4 +173,4 @@ class PreKeys:
             )
 
 
-__all__ = ["PreKeys"]
+__all__ = ["PreKeyDigest", "PreKeys", "classic_prekey_digest_node", "classic_prekey_hash", "read_prekey_digest"]

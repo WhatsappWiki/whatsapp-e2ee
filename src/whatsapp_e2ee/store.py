@@ -1,4 +1,4 @@
-"""SQLite records, isolation and a shared unit of work for protocol callbacks."""
+"""Signal record encoding shared by protocol storage adapters."""
 
 import json
 
@@ -19,14 +19,13 @@ from signal_protocol.exceptions import (
 )
 from signal_protocol.groups import SenderKeyRecord
 
-from whatsapp_e2ee.database import Database
 
 
 def key(*parts):
     return json.dumps(parts, ensure_ascii=False, separators=(",", ":"))
 
 
-class SQLiteStore:
+class SignalStore:
     def __init__(self, db, owner, *, scope=0, session_type=0, bucket=""):
         self.db, self.owner = db, owner
         self.space = key(scope, session_type)
@@ -34,27 +33,6 @@ class SQLiteStore:
 
     def _space(self, kind):
         return self.space if kind == "session" else (key(self.bucket) if kind == "sender" else "")
-
-    def _get(self, kind, id):
-        with self.db.atomic() as c:
-            return c.execute(
-                "SELECT value,flag FROM records WHERE owner=? AND kind=? AND space=? AND id=?",
-                (self.owner, kind, self._space(kind), id),
-            ).fetchone()
-
-    def _put(self, kind, id, value, flag=0):
-        with self.db.atomic() as c:
-            c.execute(
-                "INSERT INTO records VALUES(?,?,?,?,?,?) ON CONFLICT(owner,kind,space,id) DO UPDATE SET value=excluded.value,flag=excluded.flag",
-                (self.owner, kind, self._space(kind), id, value, flag),
-            )
-
-    def _remove(self, kind, id):
-        with self.db.atomic() as c:
-            c.execute(
-                "DELETE FROM records WHERE owner=? AND kind=? AND space=? AND id=?",
-                (self.owner, kind, self._space(kind), id),
-            )
 
     def initialize(self):
         """Explicit creation only. Ordinary getters never generate identities."""
@@ -135,27 +113,14 @@ class SQLiteStore:
         self._remove("session", self.address(address))
 
     def delete_all_sessions(self, name):
-        with self.db.atomic() as c:
-            for (id,) in c.execute(
-                "SELECT id FROM records WHERE owner=? AND kind='session' AND space=?",
-                (self.owner, self.space),
-            ).fetchall():
+        with self.db.atomic():
+            for id in self.record_ids("session"):
                 if json.loads(id)[0] == name:
                     self._remove("session", id)
 
     def get_sub_device_sessions(self, name):
-        with self.db.atomic() as c:
-            rows = c.execute(
-                "SELECT id FROM records WHERE owner=? AND kind='session' AND space=?",
-                (self.owner, self.space),
-            ).fetchall()
-        return sorted(
-            {
-                json.loads(r[0])[1]
-                for r in rows
-                if json.loads(r[0])[0] == name and json.loads(r[0])[1] != 1
-            }
-        )
+        addresses = (json.loads(id) for id in self.record_ids("session"))
+        return sorted({device for peer, device in addresses if peer == name and device != 1})
 
     def _load_key(self, kind, id, cls):
         row = self._get(kind, str(id & 0xFFFFFFFF))
@@ -195,12 +160,8 @@ class SQLiteStore:
         self._retire_key("signed", id)
 
     def load_signed_pre_keys(self):
-        with self.db.atomic() as c:
-            rows = c.execute(
-                "SELECT value FROM records WHERE owner=? AND kind='signed'",
-                (self.owner,),
-            ).fetchall()
-        return [SignedPreKeyRecord.from_bytes(r[0], profile=WHATSAPP) for r in rows]
+        with self.db.atomic():
+            return [self.load_signed_pre_key(int(id)) for id in self.record_ids("signed")]
 
     def load_kyber_pre_key(self, id):
         return self._load_key("kem", id, KyberPreKeyRecord)
@@ -229,4 +190,4 @@ class SQLiteStore:
         )
 
 
-__all__ = ["key", "SQLiteStore", "Database"]
+__all__ = ["SignalStore", "key"]

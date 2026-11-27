@@ -1,174 +1,36 @@
-"""Minimal proto2 business schema. Unknown fields survive parsing/serialization."""
+"""Generated proto2 chat codecs and transport-independent payload helpers.
 
-from google.protobuf import descriptor_pb2, descriptor_pool, message_factory
+Field definitions live in schema/message.proto. Unknown fields survive parsing
+and serialization; policy and supported-message projections remain separate.
+"""
 
-schema = descriptor_pb2.FileDescriptorProto(
-    name="wa_e2ee_message.proto", package="wa_e2ee", syntax="proto2"
-)
+from google.protobuf.unknown_fields import UnknownFieldSet
 
+from .schema.message_pb2 import DESCRIPTOR as _DESCRIPTOR
+from .schema.message_pb2 import ContextInfo, Message
 
-def define(name, fields):
-    m = schema.message_type.add(name=name)
-    for number, field, kind, target, repeated in fields:
-        f = m.field.add(number=number, name=field, type=kind, label=3 if repeated else 1)
-        if target:
-            f.type_name = ".wa_e2ee." + target
-
-
-# Field types follow google.protobuf.FieldDescriptorProto.Type.
-def f(n, name, t=12, target=None, repeated=False):
-    return n, name, t, target, repeated
-
-
-define("Distribution", [f(1, "group_id", 9), f(2, "distribution")])
-# Unsupported nested messages retain unknown fields without inventing policy.
-define("DeviceListMetadata", [])
-define(
-    "ContextInfo",
-    [
-        f(1, "stanza_id", 9),
-        f(2, "participant", 9),
-        f(3, "quoted_message", 11, "Message"),
-        f(4, "remote_jid", 9),
-        f(15, "mentioned_jid", 9, repeated=True),
-        f(21, "forwarding_score", 13),
-        f(22, "is_forwarded", 8),
-        f(25, "expiration", 13),
-        f(26, "ephemeral_setting_timestamp", 3),
-        f(27, "ephemeral_shared_secret"),
-    ],
-)
-define(
-    "MessageContextInfo",
-    [
-        f(1, "device_list_metadata", 11, "DeviceListMetadata"),
-        f(2, "device_list_metadata_version", 5),
-        f(3, "message_secret"),
-        f(4, "padding_bytes"),
-        f(5, "message_add_on_duration_in_secs", 13),
-    ],
-)
-define(
-    "ExtendedText",
-    [
-        f(1, "text", 9),
-        f(2, "matched_text", 9),
-        f(5, "description", 9),
-        f(6, "title", 9),
-        f(16, "jpeg_thumbnail"),
-        f(17, "context_info", 11, "ContextInfo"),
-        f(19, "thumbnail_direct_path", 9),
-        f(20, "thumbnail_sha256"),
-        f(21, "thumbnail_enc_sha256"),
-        f(22, "media_key"),
-        f(23, "media_key_timestamp", 3),
-        f(24, "thumbnail_height", 13),
-        f(25, "thumbnail_width", 13),
-    ],
-)
-define(
-    "DeviceSent",
-    [f(1, "destination_jid", 9), f(2, "message", 11, "Message"), f(3, "phash", 9)],
+# Kept for descriptor-introspection callers; no runtime schema construction.
+pool = _DESCRIPTOR.pool
+_COMMON_MEDIA_FIELDS = (
+    "media_key", "file_sha256", "file_enc_sha256", "direct_path", "file_length",
+    "media_key_timestamp", "context_info",
 )
 MEDIA = {
-    "image": (3, 8, 4, 9, 11, 5, 12),
-    "video": (9, 6, 3, 11, 13, 4, 14),
-    "audio": (8, 7, 3, 8, 9, 4, 10),
-    "document": (7, 7, 4, 9, 10, 5, 11),
-    "sticker": (26, 4, 2, 3, 8, 9, 10),
+    kind: (Message.DESCRIPTOR.fields_by_name[kind + "_message"].number,
+           *(Message.DESCRIPTOR.fields_by_name[kind + "_message"].message_type.fields_by_name[name].number
+             for name in _COMMON_MEDIA_FIELDS[:-1]))
+    for kind in ("image", "video", "audio", "document", "sticker")
 }
 EXTRA = {
-    "image": [
-        f(1, "url", 9),
-        f(2, "mimetype", 9),
-        f(3, "caption", 9),
-        f(6, "height", 13),
-        f(7, "width", 13),
-        f(16, "jpeg_thumbnail"),
-        f(18, "first_scan_sidecar"),
-        f(19, "first_scan_length", 13),
-        f(21, "scans_sidecar"),
-        f(22, "scan_lengths", 13, repeated=True),
-        f(23, "mid_quality_file_sha256"),
-        f(24, "mid_quality_file_enc_sha256"),
-        f(26, "thumbnail_direct_path", 9),
-        f(27, "thumbnail_sha256"),
-        f(28, "thumbnail_enc_sha256"),
-    ],
-    "video": [
-        f(1, "url", 9),
-        f(2, "mimetype", 9),
-        f(5, "seconds", 13),
-        f(7, "caption", 9),
-        f(8, "gif_playback", 8),
-        f(9, "height", 13),
-        f(10, "width", 13),
-        f(16, "jpeg_thumbnail"),
-        f(18, "streaming_sidecar"),
-        f(21, "thumbnail_direct_path", 9),
-        f(22, "thumbnail_sha256"),
-        f(23, "thumbnail_enc_sha256"),
-    ],
-    "audio": [
-        f(1, "url", 9),
-        f(2, "mimetype", 9),
-        f(5, "seconds", 13),
-        f(6, "ptt", 8),
-        f(18, "streaming_sidecar"),
-        f(19, "waveform"),
-    ],
-    "document": [
-        f(1, "url", 9),
-        f(2, "mimetype", 9),
-        f(3, "title", 9),
-        f(6, "page_count", 13),
-        f(8, "file_name", 9),
-        f(13, "thumbnail_direct_path", 9),
-        f(14, "thumbnail_sha256"),
-        f(15, "thumbnail_enc_sha256"),
-        f(16, "jpeg_thumbnail"),
-        f(18, "thumbnail_height", 13),
-        f(19, "thumbnail_width", 13),
-        f(20, "caption", 9),
-    ],
-    "sticker": [
-        f(1, "url", 9),
-        f(5, "mimetype", 9),
-        f(6, "height", 13),
-        f(7, "width", 13),
-        f(13, "is_animated", 8),
-        f(16, "png_thumbnail"),
-    ],
-}
-for kind, (_, k, ph, eh, path, size, ts) in MEDIA.items():
-    define(
-        kind.title(),
-        [
-            f(k, "media_key"),
-            f(ph, "file_sha256"),
-            f(eh, "file_enc_sha256"),
-            f(path, "direct_path", 9),
-            f(size, "file_length", 4),
-            f(ts, "media_key_timestamp", 3),
-            f(17, "context_info", 11, "ContextInfo"),
-        ]
-        + EXTRA[kind],
-    )
-define(
-    "Message",
-    [
-        f(1, "conversation", 9),
-        f(2, "sender_key_distribution_message", 11, "Distribution"),
-        f(6, "extended_text_message", 11, "ExtendedText"),
-        f(31, "device_sent_message", 11, "DeviceSent"),
-        f(35, "message_context_info", 11, "MessageContextInfo"),
-        f(66, "ptv_message", 11, "Video"),
+    kind: [
+        (field.number, field.name, field.type,
+         field.message_type.name if field.message_type else field.enum_type.name if field.enum_type else None,
+         field.is_repeated)
+        for field in Message.DESCRIPTOR.fields_by_name[kind + "_message"].message_type.fields
+        if field.name not in _COMMON_MEDIA_FIELDS
     ]
-    + [f(v[0], kind + "_message", 11, kind.title()) for kind, v in MEDIA.items()],
-)
-pool = descriptor_pool.DescriptorPool()
-pool.Add(schema)
-Message = message_factory.GetMessageClass(pool.FindMessageTypeByName("wa_e2ee.Message"))
+    for kind in MEDIA
+}
 
 
 def text(value):
@@ -179,6 +41,126 @@ def parse(raw):
     m = Message()
     m.ParseFromString(raw)
     return m
+
+
+def unwrap_captioned_document(message):
+    """Return the ordinary document inside the observed caption wrapper."""
+    if (not message.HasField("document_with_caption_message") or any(
+            field.name not in ("document_with_caption_message", "message_context_info")
+            for field, _ in message.ListFields())):
+        return message
+    inner = message.document_with_caption_message.message
+    if not inner.HasField("document_message") or any(
+        field.name not in ("document_message", "message_context_info") for field, _ in inner.ListFields()
+    ):
+        return message
+    if message.HasField("message_context_info") and not inner.HasField("message_context_info"):
+        document = Message()
+        document.CopyFrom(inner)
+        document.message_context_info.CopyFrom(message.message_context_info)
+        return document
+    return inner
+
+
+_VIEW_ONCE_WRAPPERS = (37, 55, 59)
+_VIEW_ONCE_MEDIA_FIELDS = {
+    "url", "mimetype", "file_sha256", "file_length", "media_key", "file_enc_sha256",
+    "direct_path", "media_key_timestamp", "context_info", "view_once",
+}
+_VIEW_ONCE_IMAGE_FIELDS = _VIEW_ONCE_MEDIA_FIELDS | {
+    "height", "width", "scans_sidecar", "scan_lengths", "mid_quality_file_sha256",
+}
+_VIEW_ONCE_VIDEO_FIELDS = _VIEW_ONCE_MEDIA_FIELDS | {
+    "height", "width", "seconds", "external_share_full_video_duration_in_seconds",
+}
+_VIEW_ONCE_VOICE_FIELDS = _VIEW_ONCE_MEDIA_FIELDS | {"seconds", "ptt", "waveform"}
+_VIEW_ONCE_TIMER_FIELDS = {"expiration", "ephemeral_setting_timestamp", "disappearing_mode"}
+
+
+def _view_once_descriptor(message, root, required_fields, mimetype, *, optional_fields=()):
+    roots = {field.name for field, _ in message.ListFields()}
+    if message.ByteSize() > 1 << 20 or roots - {root, "message_context_info"}:
+        raise ValueError("Invalid direct view-once media")
+    canonical = Message()
+    canonical.CopyFrom(message)
+    canonical.DiscardUnknownFields()
+    if canonical != message:
+        raise ValueError("Unknown fields in direct view-once media")
+    media = getattr(message, root)
+    fields = {field.name for field, _ in media.ListFields()}
+    if fields.difference(optional_fields) != required_fields:
+        raise ValueError("Invalid view-once media descriptor fields")
+    if (media.mimetype != mimetype or not media.url or not media.direct_path.startswith("/")
+            or not all(len(digest) == 32 for digest in (
+                media.media_key, media.file_sha256, media.file_enc_sha256,
+            ))
+            or not media.file_length or media.media_key_timestamp < 0):
+        raise ValueError("Invalid view-once media metadata")
+    return media
+
+
+def _view_once_context(media, base):
+    context = media.context_info
+    fields = {field.name for field, _ in context.ListFields()}
+    if (fields not in (base, base | _VIEW_ONCE_TIMER_FIELDS) or context.paired_media_type != 0
+            or context.media_domain_info.media_key_domain != 1
+            or context.media_domain_info.e2ee_media_key != media.media_key):
+        raise ValueError("Invalid view-once media context")
+    if context.HasField("expiration"):
+        mode = context.disappearing_mode
+        if (context.expiration not in (86400, 604800, 7776000) or context.ephemeral_setting_timestamp <= 0
+                or {field.name for field, _ in mode.ListFields()} != {"initiator", "trigger", "initiated_by_me"}
+                or mode.initiator != 0 or mode.trigger != 1):
+            raise ValueError("Invalid view-once media timer")
+
+
+def _view_once_kind(message, *, image_only):
+    if not isinstance(message, Message):
+        raise TypeError("Expected a parsed Message")
+    if (any(message.HasField(name) for name in (
+            "view_once_message", "view_once_message_v2", "view_once_message_v2_extension"))
+            or any(field.field_number in _VIEW_ONCE_WRAPPERS for field in UnknownFieldSet(message))):
+        raise ValueError("Unsupported wrapped view-once message")
+    if message.ptv_message.view_once or (
+        image_only and (message.video_message.view_once or message.audio_message.view_once)
+    ):
+        raise ValueError("Unsupported view-once media")
+    base = {"paired_media_type", "media_domain_info"}
+    if message.image_message.view_once:
+        image = _view_once_descriptor(message, "image_message", _VIEW_ONCE_IMAGE_FIELDS, "image/jpeg",
+                                      optional_fields=("caption",))
+        if (not image.width or not image.height or len(image.scan_lengths) != 4 or not all(image.scan_lengths)
+                or sum(image.scan_lengths) != image.file_length or len(image.scans_sidecar) != 40
+                or len(image.mid_quality_file_sha256) != 32):
+            raise ValueError("Invalid view-once photo media metadata")
+        _view_once_context(image, base)
+        return "image"
+    if message.video_message.view_once:
+        video = _view_once_descriptor(message, "video_message", _VIEW_ONCE_VIDEO_FIELDS, "video/mp4",
+                                      optional_fields=("caption",))
+        if (not video.width or not video.height or not video.seconds
+                or video.external_share_full_video_duration_in_seconds != 0):
+            raise ValueError("Invalid view-once video media metadata")
+        _view_once_context(video, base)
+        return "video"
+    if message.audio_message.view_once:
+        voice = _view_once_descriptor(message, "audio_message", _VIEW_ONCE_VOICE_FIELDS,
+                                      "audio/ogg; codecs=opus")
+        if not voice.ptt or not voice.seconds or len(voice.waveform) != 64:
+            raise ValueError("Invalid view-once voice media metadata")
+        _view_once_context(voice, {"media_domain_info"})
+        return "ptt"
+    return None
+
+
+def view_once_kind(message):
+    """Return the supported direct view-once media kind, or None for ordinary messages."""
+    return _view_once_kind(message, image_only=False)
+
+
+def view_once_image(message):
+    """Recognize the observed direct photo and reject other view-once media."""
+    return _view_once_kind(message, image_only=True) == "image"
 
 
 def distribution(group, raw):
@@ -201,18 +183,35 @@ def device_sent(destination, raw, phash=None):
     return m.SerializeToString()
 
 
-def media_message(media, direct_path, timestamp_ms, **metadata):
+def media_message(media, direct_path, timestamp_ms, *, descriptor_profile="local", **metadata):
+    if descriptor_profile not in ("local", "observed-ptt-url-v1"):
+        raise ValueError("Unsupported media descriptor profile")
+    url_only = descriptor_profile == "observed-ptt-url-v1"
+    if url_only:
+        from urllib.parse import urlsplit
+
+        if media.kind != "ptt" or set(metadata) != {"url", "mimetype", "seconds"}:
+            raise ValueError("Observed URL-only PTT requires exactly URL, mimetype and seconds")
+        url = urlsplit(metadata["url"]) if isinstance(metadata["url"], str) else None
+        if (url is None or url.scheme != "https" or not url.hostname or not url.path
+                or url.username or url.password or url.fragment):
+            raise ValueError("Observed URL-only PTT requires a logical HTTPS URL")
+        if (metadata["mimetype"] != "audio/ogg; codecs=opus"
+                or type(metadata["seconds"]) is not int
+                or not 0 <= metadata["seconds"] < 1 << 32):
+            raise ValueError("Unsupported observed PTT mimetype or duration")
     kind = {"gif": "video", "ptv": "video", "ptt": "audio"}.get(media.kind, media.kind)
     if kind not in MEDIA:
         raise ValueError("Unsupported media descriptor")
-    if not direct_path or timestamp_ms < 0:
+    if (not url_only and not direct_path) or timestamp_ms < 0:
         raise ValueError("Invalid media metadata")
     m = Message()
     d = getattr(m, "ptv_message" if media.kind == "ptv" else kind + "_message")
     d.media_key = media.media_key
     d.file_sha256 = media.plaintext_hash
     d.file_enc_sha256 = media.encrypted_hash
-    d.direct_path = direct_path
+    if not url_only:
+        d.direct_path = direct_path
     d.file_length = media.length
     d.media_key_timestamp = timestamp_ms // 1000
     allowed = {field[1] for field in EXTRA[kind]}
@@ -265,8 +264,7 @@ def context_info(
     forwarding_score=None,
     is_forwarded=None,
 ):
-    cls = message_factory.GetMessageClass(pool.FindMessageTypeByName("wa_e2ee.ContextInfo"))
-    context = cls()
+    context = ContextInfo()
     for field, value in (
         ("stanza_id", stanza_id),
         ("participant", participant),
@@ -283,12 +281,13 @@ def context_info(
 
 
 __all__ = [
-    "define",
-    "f",
     "MEDIA",
     "EXTRA",
     "text",
     "parse",
+    "unwrap_captioned_document",
+    "view_once_image",
+    "view_once_kind",
     "distribution",
     "device_sent",
     "media_message",

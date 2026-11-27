@@ -2,15 +2,14 @@
 
 import hashlib
 import json
-import os
 import secrets
-import tempfile
 import time
 from pathlib import Path
 
 from whatsapp_e2ee import payload
 from whatsapp_e2ee.media import MediaStore, decrypt, encrypt, sha
-from whatsapp_e2ee.media_files import MediaFile, encrypt_file, hash_file
+from whatsapp_e2ee.media_files import MediaFile, hash_file
+from whatsapp_e2ee.media_preparation import FilePreparation, materialize_file
 from whatsapp_e2ee.store import key
 
 _NOW = object()
@@ -130,19 +129,24 @@ class MediaJobs:
         return value
 
     def prepare_file(self, id, source, kind, cache_directory, *, media_key_timestamp_ms=_NOW):
-        """Hash and encrypt with bounded memory. A reserved root key survives crashes.
-
-        Encryption and fsync occur outside the database transaction. Concurrent
-        preparations of identical input produce identical blob bytes. A changed
-        source fails before publishing the final encrypted cache path.
-        """
+        """Synchronous compatibility entry; database work stays on its caller thread."""
         _validate_id(id)
         self.store.db.require_no_transaction()
         size, digest = hash_file(source)
-        fingerprint = key(kind, digest.hex()).encode()
         cache = Path(cache_directory).resolve()
         cache.mkdir(mode=0o700, parents=True, exist_ok=True)
-        path = cache / (hashlib.sha256(key(self.store.owner, id).encode()).hexdigest() + ".enc")
+        plan = self.reserve_file(id, kind, cache, size, digest,
+                                 media_key_timestamp_ms=media_key_timestamp_ms)
+        value = materialize_file(source, plan)
+        return self.finish_file(id, plan, value)
+
+    def reserve_file(self, id, kind, cache_directory, size, digest, *, media_key_timestamp_ms=_NOW):
+        """Owner-thread reservation. File hashing/encryption is a separate pure phase."""
+        _validate_id(id)
+        self.store.db.require_no_transaction()
+        fingerprint = key(kind, digest.hex()).encode()
+        cache = Path(cache_directory).resolve()
+        path = cache / (hashlib.sha256(key(str(self.store.owner), id).encode()).hexdigest() + ".enc")
         with self.store.db.atomic():
             old = self.store._get("media-request", id)
             if old and old[0] != fingerprint:
@@ -174,39 +178,31 @@ class MediaJobs:
                 self.store._put("media-request", id, fingerprint)
                 self.store._put("media-state", id, b"preparing")
             ready = self.store._get("media-file", id)
-        if ready:
-            value = self.load(id)
-            try:
-                current_size, current_hash = hash_file(path)
-            except FileNotFoundError:
-                pass
-            else:
-                if (
-                    current_hash == value.encrypted_hash
-                    and current_size == (value.length // 16 + 1) * 16 + 10
-                ):
-                    return value
-        fd, temporary = tempfile.mkstemp(prefix=".wa-job-", dir=cache)
-        os.close(fd)
-        try:
-            value = encrypt_file(
-                source, temporary, kind, media_key=bytes.fromhex(reserve["media_key"])
-            )
-            if value.length != size or value.plaintext_hash != digest:
-                raise ValueError("Source changed while preparing media")
-            os.replace(temporary, path)
+        return FilePreparation(path, bytes.fromhex(reserve["media_key"]), kind,
+                               size, digest, self.load(id) if ready else None)
+
+    def finish_file(self, id, plan, value):
+        """Owner-thread commit of a completed reserved file phase."""
+        _validate_id(id)
+        self.store.db.require_no_transaction()
+        with self.store.db.atomic():
+            reservation = self.store._get("media-file-reservation", id)
+            if reservation is None:
+                raise ValueError("Missing media reservation")
+            reserve = json.loads(reservation[0])
+            if (reserve["path"] != str(plan.path) or reserve["media_key"] != plan.media_key.hex()
+                    or reserve["kind"] != value.kind or reserve["length"] != value.length
+                    or reserve["plaintext_hash"] != value.plaintext_hash.hex()
+                    or value.path != plan.path or value.media_key != plan.media_key):
+                raise ValueError("Prepared media reservation changed")
             encoded = dict(reserve, encrypted_hash=value.encrypted_hash.hex())
-            with self.store.db.atomic():
-                previous = self.store._get("media-file", id)
-                raw = json.dumps(encoded, sort_keys=True).encode()
-                if previous and previous[0] != raw:
-                    raise ValueError("Inconsistent prepared media result")
-                self.store._put("media-file", id, raw)
-                if self.store._get("media-state", id)[0] == b"preparing":
-                    self.store._put("media-state", id, b"prepared")
-        finally:
-            if os.path.exists(temporary):
-                os.unlink(temporary)
+            previous = self.store._get("media-file", id)
+            raw = json.dumps(encoded, sort_keys=True).encode()
+            if previous and previous[0] != raw:
+                raise ValueError("Inconsistent prepared media result")
+            self.store._put("media-file", id, raw)
+            if self.store._get("media-state", id)[0] == b"preparing":
+                self.store._put("media-state", id, b"prepared")
         return self.load(id)
 
     def prepare_thumbnail(self, parent_id, thumbnail_id, raw):

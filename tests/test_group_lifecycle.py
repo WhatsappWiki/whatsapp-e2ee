@@ -230,7 +230,9 @@ def test_group_device_change_and_expired_snapshot(tmp_path):
 
     a, b, c, d, life, raw = setup_group(tmp_path)
     life.prepare("one", "G@g.us", payload.text("one"), bundles={b.address: bundle(b)})
-    from whatsapp_e2ee import Client, Database, SQLiteStore
+    from whatsapp_e2ee import Client
+    from whatsapp_e2ee.database import Database
+    from whatsapp_e2ee.sqlite_store import SQLiteStore
 
     b2_store = SQLiteStore(Database(tmp_path / "b2.db"), "b2")
     b2_store.initialize()

@@ -17,7 +17,7 @@ from test_upload_concurrency_boundaries import (
 )
 from test_upload_concurrency_boundaries import factory as factory
 
-from whatsapp_e2ee import Database
+from whatsapp_e2ee.database import Database
 from whatsapp_e2ee.media_transfer import (
     Reconciliation,
     Response,
@@ -208,19 +208,19 @@ def test_symlink_database_alias_shares_operation_owner(factory, tmp_path):
 def test_concurrent_file_preparations_preserve_one_root_and_ciphertext(
     factory, tmp_path, monkeypatch
 ):
-    from whatsapp_e2ee import media_jobs
+    from whatsapp_e2ee import media_preparation
 
     jobs, peer = factory(), factory()
     source = tmp_path / "source"
     source.write_bytes(b"media" * 20000)
-    encrypt = media_jobs.encrypt_file
+    encrypt = media_preparation.encrypt_file
     barrier = Barrier(2)
 
     def overlapping(*args, **kwargs):
         barrier.wait(timeout=5)
         return encrypt(*args, **kwargs)
 
-    monkeypatch.setattr(media_jobs, "encrypt_file", overlapping)
+    monkeypatch.setattr(media_preparation, "encrypt_file", overlapping)
     with ThreadPoolExecutor(2) as executor:
         futures = [
             executor.submit(j.prepare_file, "m", source, "image", tmp_path / "cache")
@@ -239,7 +239,8 @@ def test_process_exit_during_lookup_leaves_recoverable_attempt(factory, tmp_path
     before = uploads.pending("m")
     code = """
 import os,sys
-from whatsapp_e2ee import Database,SQLiteStore
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.media_jobs import MediaJobs
 from whatsapp_e2ee.media_transfer import Uploads
 j=MediaJobs(SQLiteStore(Database(sys.argv[1]),'owner'))

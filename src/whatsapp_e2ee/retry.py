@@ -20,6 +20,7 @@ from signal_protocol import (
 )
 from signal_protocol.kem import KemPublicKey
 
+from whatsapp_e2ee import payload
 from whatsapp_e2ee.delivery import Delivery
 from whatsapp_e2ee.packets import Conflict
 from whatsapp_e2ee.stanza import address_from_jid, attributes, one, parse_jid
@@ -105,21 +106,33 @@ def parse_retry(node):
     if node.tag != "receipt" or attrs.get("type") != "retry" or not attrs.get("id"):
         raise ValueError("Not a retry receipt")
     source = parse_jid(attrs.get("from"))
-    group = source.server == "g.us"
-    sender = address_from_jid(attrs.get("participant") if group else source)
+    status = str(source) == "status@broadcast"
+    if status and (attrs.get("class") != "status" or node.data is not None):
+        raise ValueError("Invalid Status retry receipt")
+    group = source.server == "g.us" or status
+    sender_jid = parse_jid(attrs.get("participant")) if group else source
+    sender = address_from_jid(sender_jid)
     if not group and "participant" in attrs:
         raise ValueError("Unexpected retry participant")
     retry = one(node, "retry", required=True)
     r = attributes(retry)
-    if r.get("v") != "1" or r.get("id") != attrs["id"]:
+    if r.get("v", "1" if status else None) != "1" or r.get("id") != attrs["id"]:
         raise ValueError("Retry version/message ID mismatch")
-    count = number(r.get("count"), "retry count", minimum=1)
+    count = number(r.get("count", "1" if status else None), "retry count", minimum=1,
+                   maximum=0x7FFFFFFF if status else 0xFFFFFFFF)
     timestamp = number(r.get("t"), "retry time", maximum=0xFFFFFFFFFFFFFFFF)
     error = number(r.get("error", "0"), "retry error")
     registration = int.from_bytes(data(one(node, "registration", required=True), 4), "big")
     if not 0 < registration < 0x7FFFFFFF:
         raise ValueError("Invalid registration ID")
     keys = one(node, "keys")
+    if status:
+        padding = one(node, "padding")
+        if (sender_jid.server != "lid" or not sender_jid.user or sender_jid.integrator is not None
+                or (padding is not None and keys is None)):
+            raise ValueError("Invalid Status retry participant")
+        if padding is not None:
+            data(padding, 1635)
     bundle = parse_bundle(keys, registration, sender.device_id) if keys is not None else None
     return RetryRequest(
         attrs["id"], str(source), sender, count, registration, timestamp, error, bundle, node
@@ -236,20 +249,31 @@ class RetryManager:
             raise ValueError("Invalid local retry budget")
         self.client, self.store, self.max_attempts = client, client.store, max_attempts
 
-    def prepare(self, request, *, authenticated_transport, bundle=None, current_group_devices=None):
+    @staticmethod
+    def _checkpoint_keys(request):
+        identity = key(request.id, request.chat, request.sender.name, request.sender.device_id)
+        marker = key(identity, request.count)
+        attempt_id = key("retry", request.id, request.sender.name, request.sender.device_id, request.count)
+        return identity, marker, attempt_id
+
+    def has_prepared(self, request):
+        """Check durable preparation for the authenticated requester and retry count."""
+        _, marker, attempt_id = self._checkpoint_keys(request)
+        with self.store.db.atomic():
+            return (self.store._get("retry-attempt", marker) is not None
+                    or self.store.get_prepared(attempt_id) is not None)
+
+    def prepare(self, request, *, authenticated_transport, bundle=None, current_group_devices=None,
+                group_pairwise=False):
         if authenticated_transport is not True:
             raise ValueError("Retry requires authenticated routing")
         request = parse_retry(request.raw_node)
         if request.count > self.max_attempts:
             raise ValueError("Retry budget exhausted")
-        identity = key(request.id, request.chat, request.sender.name, request.sender.device_id)
+        identity, marker, attempt_id = self._checkpoint_keys(request)
         fingerprint = hashlib.sha256(
             json.dumps(request.raw_node.to_dict(), sort_keys=True).encode()
         ).hexdigest()
-        marker = key(identity, request.count)
-        attempt_id = key(
-            "retry", request.id, request.sender.name, request.sender.device_id, request.count
-        )
         with self.store.db.atomic():
             source = self.store._get("prepared-request", request.id)
             if source is None:
@@ -333,7 +357,11 @@ class RetryManager:
                 ).session_state.remote_registration_id
                 if remote_registration != request.registration_id:
                     raise ValueError("Changed registration requires a fresh bundle")
-            if group:
+            if group and group_pairwise:
+                message = payload.parse(raw)
+                message.MergeFrom(payload.parse(self.client.distribution_payload(group_id)))
+                packets = self.client.prepare_direct(attempt_id, {request.sender: message.SerializeToString()})
+            elif group:
                 packets = self.client.prepare_group_delivery(
                     attempt_id,
                     group_id,

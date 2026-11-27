@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from whatsapp_e2ee import Database, SQLiteStore
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.media import IntegrityError, decrypt, encrypt, sidecar
 from whatsapp_e2ee.media_files import RangeDownload, sidecar_file
 from whatsapp_e2ee.media_jobs import MediaJobs
@@ -75,7 +76,7 @@ def test_file_job_restart_rebuild_and_source_mutation(tmp_path, monkeypatch):
         j.prepare_file("id", source, "image", tmp_path / "cache")
     assert value.path.read_bytes() == saved
 
-    import whatsapp_e2ee.media_jobs as module
+    import whatsapp_e2ee.media_preparation as module
 
     original = module.encrypt_file
 
@@ -95,7 +96,7 @@ def test_file_reservation_survives_encryption_failure(tmp_path, monkeypatch):
     j = jobs(tmp_path)
     source = tmp_path / "source"
     source.write_bytes(b"file")
-    import whatsapp_e2ee.media_jobs as module
+    import whatsapp_e2ee.media_preparation as module
 
     original = module.encrypt_file
 
@@ -582,7 +583,8 @@ def test_file_job_process_exit_after_blob_before_metadata(tmp_path):
     source.write_bytes(b"restartable media" * 5000)
     script = """
 import os, sys
-from whatsapp_e2ee import Database, SQLiteStore
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.media_jobs import MediaJobs
 s = SQLiteStore(Database(sys.argv[1]), "owner")
 j = MediaJobs(s, clock_ms=lambda: 123000)

@@ -5,7 +5,9 @@ from protocol_tree_node import Codec, TokenDictionary
 from test_retry import advertised, incoming_retry
 from wire_helpers import endpoint
 
-from whatsapp_e2ee import Database, SQLiteStore, payload
+from whatsapp_e2ee import payload
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.media_jobs import MediaJobs
 from whatsapp_e2ee.media_transfer import (
     Reconciliation,

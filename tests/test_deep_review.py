@@ -11,7 +11,9 @@ from test_devices import (
 )
 from wire_helpers import endpoint
 
-from whatsapp_e2ee import Database, SQLiteStore, payload
+from whatsapp_e2ee import payload
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.delivery import Delivery
 from whatsapp_e2ee.devices import DeviceDirectory, DeviceNotifications, device_address
 from whatsapp_e2ee.media_jobs import MediaJobs

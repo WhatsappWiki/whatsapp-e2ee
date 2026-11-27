@@ -1,4 +1,4 @@
-"""Nonblocking upload ownership across threads, SQLite handles and processes."""
+"""Nonblocking upload ownership across storage handles and processes."""
 
 import errno
 import hashlib
@@ -53,7 +53,7 @@ class _LocalLock:
 
 
 class upload_operation:
-    """Hold an upload-only lock without holding a SQLite transaction.
+    """Hold an upload-only lock outside the storage transaction.
 
     File locks are released by the OS after process exit. Persistent empty lock
     files must not be unlinked while other workers may still reference them.
@@ -66,17 +66,9 @@ class upload_operation:
 
     def __enter__(self):
         store, id = self.store, self.id
-        with store.db.lock:
-            database = next(
-                row[2]
-                for row in store.db.connection.execute("PRAGMA database_list")
-                if row[1] == "main"
-            )
-            # SQLite TEXT affinity makes owner=1 and owner="1" the same owner.
-            owner = store.db.connection.execute(
-                "SELECT CAST(? AS TEXT)", (store.owner,)
-            ).fetchone()[0]
-        path = Path(database).resolve() if database else None
+        path = store.db.upload_lock_path()
+        path = Path(path).resolve() if path else None
+        owner = str(store.owner)
         if path is None:
             file_id = None
         else:

@@ -7,7 +7,7 @@ from wire_helpers import endpoint
 
 from whatsapp_e2ee import Conflict, payload
 from whatsapp_e2ee.control import acknowledge, parse_control, receipt_node
-from whatsapp_e2ee.stanza import attributes, message_node, parse_message, receive_message
+from whatsapp_e2ee.stanza import attributes, enc_node, jid_for_address, message_node, parse_message, receive_message
 from whatsapp_e2ee.transport import StanzaDelivery
 
 
@@ -51,6 +51,76 @@ def test_direct_full_stanza_codec_and_receive(tmp_path):
     assert receive_message(b, incoming, authenticated_transport=True)[1] == raws
     with pytest.raises(ValueError):
         receive_message(b, incoming, authenticated_transport=False)
+
+
+def test_directed_status_revoke_decrypts_as_message_and_requires_revoke_envelope(tmp_path):
+    from whatsapp_e2ee.status_text import decode_status_delete, encode_status_delete
+
+    a, b = [endpoint(tmp_path / (n + '.db'), n) for n in 'ab']
+    raw = encode_status_delete(id='ORIGINAL')
+    packet, = a.prepare_direct('REVOKE', {b.address: raw}, bundles={b.address: bundle(b)})
+    node = Node('message', {'from': 'status@broadcast', 'participant': jid_for_address(a.address),
+                            'id': 'REVOKE', 'type': 'text', 'edit': '7'}, children=(enc_node(packet),))
+    with pytest.raises(ValueError, match='Distribution slot'):
+        receive_message(b, node, authenticated_transport=True)
+    incoming, bodies = receive_message(b, node, authenticated_transport=True, directed_status_revoke=True)
+    assert incoming.sender == a.address
+    assert decode_status_delete(bodies[0]) == 'ORIGINAL'
+    other = Node('message', {'from': 'status@broadcast', 'participant': jid_for_address(a.address),
+                             'id': 'REVOKE', 'type': 'text'}, children=(enc_node(packet),))
+    with pytest.raises(ValueError, match='directed Status revoke'):
+        receive_message(b, other, authenticated_transport=True, directed_status_revoke=True)
+    bad_packet, = a.prepare_direct('NOTREVOKE', {b.address: payload.text('not a revoke')})
+    bad = Node('message', {'from': 'status@broadcast', 'participant': jid_for_address(a.address),
+                           'id': 'NOTREVOKE', 'type': 'text', 'edit': '7'}, children=(enc_node(bad_packet),))
+    with pytest.raises(ValueError, match='invalid control payload'):
+        receive_message(b, bad, authenticated_transport=True, directed_status_revoke=True)
+
+
+def test_status_retry_for_verified_linked_device_requires_original_viewer(tmp_path):
+    from signal_protocol import SignalProtocolAddress
+    from whatsapp_e2ee import Client
+    from whatsapp_e2ee.database import Database
+    from whatsapp_e2ee.sqlite_store import SQLiteStore
+
+    sender = endpoint(tmp_path / 'sender.db', 'sender')
+    def device(name, number, filename):
+        store = SQLiteStore(Database(tmp_path / filename), filename)
+        store.initialize()
+        return Client(store, SignalProtocolAddress(name + '@s.whatsapp.net', number))
+
+    primary = device('viewer', 0, 'primary.db')
+    linked = device('viewer', 8, 'linked.db')
+    stranger = device('stranger', 8, 'stranger.db')
+    sender.prepare_group_delivery('!status:POST', 'status@broadcast', payload.text('synthetic'), [primary.address],
+                                  bundles={primary.address: bundle(primary)}, sender_key_scope='status-qa')
+    linked_bundle = bundle(linked)
+    with pytest.raises(ValueError, match='recipient checkpoint'):
+        sender.prepare_status_retry('POST', linked.address, 1, linked_bundle.registration_id, bundle=linked_bundle)
+    with pytest.raises(ValueError, match='recipient checkpoint'):
+        sender.prepare_status_retry('POST', stranger.address, 1, 123, verified_viewer_device=True)
+    packet, original = sender.prepare_status_retry('POST', linked.address, 1, linked_bundle.registration_id,
+                                                   bundle=linked_bundle, verified_viewer_device=True)
+    assert packet.device == 8 and original == payload.text('synthetic')
+
+
+def test_explicit_observed_message_layout_preserves_old_default(tmp_path):
+    a, b = [endpoint(tmp_path / (n + ".db"), n) for n in "ab"]
+    packets = a.prepare_direct("layout", {b.address: payload.text("x")},
+                               bundles={b.address: bundle(b)})
+    extension = Node("meta", {"content_type": "add_on"})
+    default = message_node("layout", b.address.name, packets, extensions=(extension,))
+    assert [x.name for x in default.attrs] == ["id", "to", "type"]
+    assert [x.tag for x in default.children] == ["participants", "meta"]
+    observed = message_node("layout", b.address.name, packets, message_type="reaction",
+                            attribute_order=("to", "type", "id"),
+                            extensions=(extension,), extensions_before_participants=True,
+                            enc_attributes={"decrypt-fail": "hide"})
+    assert [x.name for x in observed.attrs] == ["to", "type", "id"]
+    assert [x.tag for x in observed.children] == ["meta", "participants"]
+    for order in (("id", "to"), ("id", "to", "type", "type"), ("id", "to", "extra")):
+        with pytest.raises(ValueError, match="every message attribute once"):
+            message_node("layout", b.address.name, packets, attribute_order=order)
 
 
 def test_group_one_stanza_distribution_and_content_atomic(tmp_path):
@@ -178,7 +248,9 @@ def test_group_receipts_are_member_scoped(tmp_path):
 def test_own_device_receipt_and_device_sent_routing(tmp_path):
     from signal_protocol import SignalProtocolAddress
 
-    from whatsapp_e2ee import Client, Database, SQLiteStore
+    from whatsapp_e2ee import Client
+    from whatsapp_e2ee.database import Database
+    from whatsapp_e2ee.sqlite_store import SQLiteStore
     from whatsapp_e2ee.routing import prepare_chat
 
     a, b = [endpoint(tmp_path / (n + ".db"), n) for n in "ab"]
@@ -226,7 +298,8 @@ def test_receive_checks_crypto_context_before_state_access(tmp_path, extra):
 
 
 def test_selected_group_bucket_propagates_into_envelope(tmp_path):
-    from whatsapp_e2ee import Client, SQLiteStore
+    from whatsapp_e2ee import Client
+    from whatsapp_e2ee.sqlite_store import SQLiteStore
 
     old_a, old_b = [endpoint(tmp_path / (n + ".db"), n) for n in "ab"]
     a = Client(SQLiteStore(old_a.store.db, "a", bucket="alternate"), old_a.address)

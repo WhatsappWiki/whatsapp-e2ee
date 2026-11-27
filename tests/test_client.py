@@ -15,7 +15,9 @@ from signal_protocol import (
 )
 from signal_protocol.exceptions import InvalidMessageException
 
-from whatsapp_e2ee import Client, Conflict, Database, SQLiteStore, payload
+from whatsapp_e2ee import Client, Conflict, payload
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 
 
 def endpoint(path, name):

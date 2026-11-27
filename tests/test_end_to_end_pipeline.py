@@ -4,7 +4,9 @@ import pytest
 from protocol_tree_node import JID, Codec, Node, TokenDictionary
 from signal_protocol import SignalProtocolAddress
 
-from whatsapp_e2ee import Client, Database, SQLiteStore, payload
+from whatsapp_e2ee import Client, payload
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.adv import KeyIndexList, sign_key_index_list
 from whatsapp_e2ee.devices import DeviceDirectory
 from whatsapp_e2ee.groups_lifecycle import GroupLifecycle

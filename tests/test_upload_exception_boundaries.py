@@ -7,7 +7,8 @@ from dataclasses import dataclass
 
 import pytest
 
-from whatsapp_e2ee import Database, SQLiteStore
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.media_jobs import MediaJobs
 from whatsapp_e2ee.media_transfer import Reconciliation, Response, UploadReceipt, Uploads
 from whatsapp_e2ee.upload_coordination import UploadBusy

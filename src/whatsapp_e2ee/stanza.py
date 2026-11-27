@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from protocol_tree_node import JID, Node
 from signal_protocol import SignalProtocolAddress
 
+from whatsapp_e2ee import payload
 from whatsapp_e2ee.packets import Packet
 
 TYPES = frozenset(("msg", "pkmsg", "skmsg"))
@@ -111,6 +112,11 @@ def message_node(
     extensions=(),
     extra_attributes=None,
     direct=False,
+    attribute_order=None,
+    extensions_before_participants=False,
+    group_distribution_jids=None,
+    group_distribution_first=False,
+    direct_distribution_jids=None,
 ):
     """Assemble already committed ciphertext. Never advances a Signal chain.
 
@@ -136,8 +142,21 @@ def message_node(
         if set(extra_attributes) & set(attrs):
             raise ValueError("Duplicate message attribute")
         attrs.update(extra_attributes)
+    if attribute_order is not None:
+        order = tuple(attribute_order)
+        if len(set(order)) != len(order) or set(order) != set(attrs):
+            raise ValueError("Explicit attribute order must name every message attribute once")
+        attrs = {name: attrs[name] for name in order}
+    if type(extensions_before_participants) is not bool:
+        raise TypeError("Extension placement must be bool")
     enc_attrs = enc_attributes or {}
-    group = dest.server == "g.us"
+    group = dest.server == "g.us" or str(dest) == "status@broadcast"
+    if group_distribution_jids is not None and not group:
+        raise ValueError("Explicit distribution JIDs require group ciphertext")
+    if group_distribution_first and not group:
+        raise ValueError("Group distribution order requires group ciphertext")
+    if direct_distribution_jids is not None and (group or direct or dest.server != "lid" or dest.device):
+        raise ValueError("Direct LID fanout requires a base LID and participant layout")
     nodes, to_nodes, seen = [], [], set()
     for p in packets:
         if p.kind == "skmsg":
@@ -156,25 +175,47 @@ def message_node(
             if identity in seen:
                 raise ValueError("Duplicate target device")
             seen.add(identity)
+            wire_address = jid_for_address(SignalProtocolAddress(*identity))
+            if group_distribution_jids is not None:
+                wire_address = parse_jid(group_distribution_jids[identity])
+                if wire_address.server != "lid" or wire_address.device != p.device or not wire_address.user:
+                    raise ValueError("Group distribution address does not match the selected device")
+            elif direct_distribution_jids is not None:
+                wire_address = parse_jid(direct_distribution_jids[identity])
+                if wire_address.server != "lid" or wire_address.device != p.device or not wire_address.user:
+                    raise ValueError("Direct distribution address does not match the selected device")
+                wire_address = JID(wire_address.user, "lid", wire_address.device, flags=1)
             to_nodes.append(
                 Node(
                     "to",
-                    attrs={"jid": jid_for_address(SignalProtocolAddress(*identity))},
+                    attrs={"jid": wire_address},
                     children=(enc_node(p, **enc_attrs),),
                 )
             )
     if group and not any(n.tag == "enc" for n in nodes):
         raise ValueError("Group message requires skmsg")
+    if direct_distribution_jids is not None:
+        to_nodes.sort(key=lambda child: (attributes(child)["jid"].user != dest.user,
+                                         attributes(child)["jid"].device))
     if direct:
         if group or len(to_nodes) != 1 or str(parse_jid(to_nodes[0].attrs[0].value)) != str(dest):
             raise ValueError("Direct enc layout requires one exact destination device")
         nodes.extend(to_nodes[0].children)
     elif to_nodes:
-        nodes.append(Node("participants", children=to_nodes))
+        distribution = Node("participants", children=to_nodes)
+        if group_distribution_first:
+            nodes.insert(0, distribution)
+        else:
+            nodes.append(distribution)
+    extension_nodes = []
     for extension in extensions:
         if extension.tag in ("enc", "participants"):
             raise ValueError("Reserved message extension")
-        nodes.append(extension)
+        extension_nodes.append(extension)
+    if extensions_before_participants:
+        nodes = extension_nodes + nodes
+    else:
+        nodes.extend(extension_nodes)
     return Node("message", attrs=attrs, children=nodes)
 
 
@@ -201,7 +242,7 @@ def parse_message(node, local_address):
     ):
         raise ValueError("Invalid message node")
     source = parse_jid(attrs.get("from"))
-    group = source.server == "g.us"
+    group = source.server == "g.us" or str(source) == "status@broadcast"
     if group:
         sender = address_from_jid(attrs.get("participant"))
     else:
@@ -275,7 +316,8 @@ def parse_message(node, local_address):
     )
 
 
-def receive_message(client, node, *, authenticated_transport, own_device_check=None):
+def receive_message(client, node, *, authenticated_transport, own_device_check=None, on_decryption=None,
+                    directed_status_retry=False, directed_status_revoke=False, pairwise_store=None):
     """Authenticate/decrypt all routed ciphertext under a single local transaction.
 
     authenticated_transport is a required assertion from the transport boundary,
@@ -283,11 +325,22 @@ def receive_message(client, node, *, authenticated_transport, own_device_check=N
     the caller's authenticated device directory, including explicit PN/LID maps.
     The local-only check runs inside the receive transaction; database-backed
     checks must share the client's Database instance to preserve that snapshot.
+    The optional observer receives (incoming, packet, retry_count, error) per
+    attempted packet inside the transaction, which may still roll back.
+    A directed Status retry has one pairwise ciphertext containing the body
+    and embedded SenderKey distribution, so it occupies the message slot.
     """
     if authenticated_transport is not True:
         raise ValueError("Unauthenticated transport routing")
     incoming = parse_message(node, client.address)
-    group = incoming.chat if incoming.chat.endswith("@g.us") else None
+    group = incoming.chat if incoming.chat.endswith("@g.us") or incoming.chat == "status@broadcast" else None
+    if directed_status_retry and (group != "status@broadcast" or len(incoming.packets) != 1
+                                  or incoming.packets[0].kind == "skmsg" or not 1 <= incoming.retry_counts[0] <= 4):
+        raise ValueError("Expected a single directed Status retry ciphertext")
+    if directed_status_revoke and (directed_status_retry or group != "status@broadcast"
+                                   or attributes(node).get("edit") != "7" or len(incoming.packets) != 1
+                                   or incoming.packets[0].kind == "skmsg" or incoming.retry_counts[0] != 0):
+        raise ValueError("Expected a single directed Status revoke ciphertext")
     expected_bucket = client.store.bucket if group else ""
     if any(bucket != expected_bucket for bucket in incoming.buckets):
         raise ValueError("Encrypted bucket does not match selected store")
@@ -297,9 +350,9 @@ def receive_message(client, node, *, authenticated_transport, own_device_check=N
         for packet, count in sorted(
             zip(incoming.packets, incoming.retry_counts), key=lambda item: item[0].kind == "skmsg"
         ):
-            slot = "distribution" if group and packet.kind != "skmsg" else "message"
-            output.append(
-                client.receive(
+            slot = "distribution" if group and packet.kind != "skmsg" and not (directed_status_retry or directed_status_revoke) else "message"
+            try:
+                raw = client.receive(
                     incoming.id,
                     incoming.sender,
                     packet,
@@ -308,8 +361,25 @@ def receive_message(client, node, *, authenticated_transport, own_device_check=N
                     expected_destination=incoming.recipient or group,
                     content_slot=slot,
                     retry_count=count,
+                    **({"pairwise_store": pairwise_store} if pairwise_store is not None else {}),
                 )
-            )
+            except Exception as error:
+                if on_decryption is not None:
+                    on_decryption(incoming, packet, count, error)
+                raise
+            if directed_status_revoke:
+                body = payload.parse(raw)
+                if body.HasField("device_sent_message"):
+                    body = body.device_sent_message.message
+                control = body.protocol_message
+                if (not body.HasField("protocol_message") or not control.HasField("key")
+                        or not control.HasField("type") or control.type != 0
+                        or control.key.remote_jid != "status@broadcast" or not control.key.from_me
+                        or not control.key.id):
+                    raise ValueError("Directed Status revoke has an invalid control payload")
+            if on_decryption is not None:
+                on_decryption(incoming, packet, count, None)
+            output.append(raw)
     return incoming, tuple(output)
 
 

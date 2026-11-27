@@ -8,7 +8,8 @@ from threading import Event
 
 import pytest
 
-from whatsapp_e2ee import Database, SQLiteStore
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.media import IntegrityError
 from whatsapp_e2ee.media_jobs import MediaJobs
 from whatsapp_e2ee.media_transfer import (
@@ -251,7 +252,8 @@ def test_upload_job_identity_is_a_nonempty_string(factory, id):
 
 CHILD = """
 import os,sys
-from whatsapp_e2ee import Database,SQLiteStore
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.media_jobs import MediaJobs
 from whatsapp_e2ee.media_transfer import Uploads,Response,UploadReceipt
 j=MediaJobs(SQLiteStore(Database(sys.argv[1]),'owner'),clock_ms=lambda:123000)

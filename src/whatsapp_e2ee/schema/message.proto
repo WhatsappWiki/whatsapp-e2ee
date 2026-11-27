@@ -1,0 +1,795 @@
+syntax = "proto2";
+
+package wa_e2ee;
+
+// Verified chat payload fields. Unknown fields remain preserved by protobuf.
+// Generated Python code is committed; edit this schema and regenerate it.
+
+enum DeviceAccountType {
+  DEVICEACCOUNTTYPE_0 = 0;
+  DEVICEACCOUNTTYPE_1 = 1;
+  DEVICEACCOUNTTYPE_2 = 2;
+}
+
+enum PreviewType {
+  PREVIEWTYPE_0 = 0;
+  PREVIEWTYPE_1 = 1;
+  PREVIEWTYPE_4 = 4;
+  PREVIEWTYPE_5 = 5;
+  PREVIEWTYPE_6 = 6;
+  PREVIEWTYPE_7 = 7;
+}
+
+enum InviteLinkGroupType {
+  INVITELINKGROUPTYPE_0 = 0;
+  INVITELINKGROUPTYPE_1 = 1;
+  INVITELINKGROUPTYPE_2 = 2;
+  INVITELINKGROUPTYPE_3 = 3;
+}
+
+enum QuotedType {
+  QUOTEDTYPE_0 = 0;
+  QUOTEDTYPE_1 = 1;
+}
+
+enum ForwardOrigin {
+  FORWARDORIGIN_0 = 0;
+  FORWARDORIGIN_1 = 1;
+  FORWARDORIGIN_2 = 2;
+  FORWARDORIGIN_3 = 3;
+  FORWARDORIGIN_4 = 4;
+  FORWARDORIGIN_5 = 5;
+}
+
+enum EventResponseType {
+  EVENTRESPONSETYPE_0 = 0;
+  EVENTRESPONSETYPE_1 = 1;
+  EVENTRESPONSETYPE_2 = 2;
+  EVENTRESPONSETYPE_3 = 3;
+}
+
+enum SecretEncryptionType {
+  SECRETENCRYPTIONTYPE_0 = 0;
+  SECRETENCRYPTIONTYPE_1 = 1;
+  SECRETENCRYPTIONTYPE_2 = 2;
+  SECRETENCRYPTIONTYPE_4 = 4;
+  SECRETENCRYPTIONTYPE_5 = 5;
+}
+
+enum MessageAddOnExpiryType {
+  MESSAGEADDONEXPIRYTYPE_1 = 1;
+  MESSAGEADDONEXPIRYTYPE_2 = 2;
+}
+
+enum ProtocolType {
+  PROTOCOLTYPE_0 = 0;
+  PROTOCOLTYPE_3 = 3;
+  PROTOCOLTYPE_4 = 4;
+  PROTOCOLTYPE_5 = 5;
+  PROTOCOLTYPE_6 = 6;
+  PROTOCOLTYPE_7 = 7;
+  PROTOCOLTYPE_8 = 8;
+  PROTOCOLTYPE_9 = 9;
+  PROTOCOLTYPE_10 = 10;
+  PROTOCOLTYPE_11 = 11;
+  PROTOCOLTYPE_14 = 14;
+  PROTOCOLTYPE_16 = 16;
+  PROTOCOLTYPE_17 = 17;
+  PROTOCOLTYPE_18 = 18;
+  PROTOCOLTYPE_19 = 19;
+  PROTOCOLTYPE_20 = 20;
+  PROTOCOLTYPE_21 = 21;
+  PROTOCOLTYPE_22 = 22;
+  PROTOCOLTYPE_24 = 24;
+  PROTOCOLTYPE_25 = 25;
+  PROTOCOLTYPE_26 = 26;
+  PROTOCOLTYPE_27 = 27;
+  PROTOCOLTYPE_28 = 28;
+  PROTOCOLTYPE_29 = 29;
+  PROTOCOLTYPE_30 = 30;
+  PROTOCOLTYPE_31 = 31;
+  PROTOCOLTYPE_32 = 32;
+  PROTOCOLTYPE_34 = 34;
+  PROTOCOLTYPE_35 = 35;
+  PROTOCOLTYPE_36 = 36;
+  PROTOCOLTYPE_37 = 37;
+  PROTOCOLTYPE_38 = 38;
+  PROTOCOLTYPE_39 = 39;
+  PROTOCOLTYPE_40 = 40;
+  PROTOCOLTYPE_41 = 41;
+}
+
+enum DisappearingInitiator {
+  DISAPPEARINGINITIATOR_0 = 0;
+  DISAPPEARINGINITIATOR_1 = 1;
+  DISAPPEARINGINITIATOR_2 = 2;
+  DISAPPEARINGINITIATOR_3 = 3;
+}
+
+enum DisappearingTrigger {
+  DISAPPEARINGTRIGGER_0 = 0;
+  DISAPPEARINGTRIGGER_1 = 1;
+  DISAPPEARINGTRIGGER_2 = 2;
+  DISAPPEARINGTRIGGER_3 = 3;
+  DISAPPEARINGTRIGGER_4 = 4;
+  DISAPPEARINGTRIGGER_5 = 5;
+}
+
+enum PinType {
+  PINTYPE_0 = 0;
+  PINTYPE_1 = 1;
+  PINTYPE_2 = 2;
+}
+
+enum KeepInChatType {
+  KEEPINCHATTYPE_0 = 0;
+  KEEPINCHATTYPE_1 = 1;
+  KEEPINCHATTYPE_2 = 2;
+}
+
+enum PairedMediaType {
+  PAIREDMEDIATYPE_0 = 0;
+  PAIREDMEDIATYPE_1 = 1;
+  PAIREDMEDIATYPE_2 = 2;
+  PAIREDMEDIATYPE_3 = 3;
+  PAIREDMEDIATYPE_4 = 4;
+  PAIREDMEDIATYPE_5 = 5;
+  PAIREDMEDIATYPE_6 = 6;
+  PAIREDMEDIATYPE_7 = 7;
+  PAIREDMEDIATYPE_8 = 8;
+  PAIREDMEDIATYPE_9 = 9;
+  PAIREDMEDIATYPE_10 = 10;
+  PAIREDMEDIATYPE_11 = 11;
+  PAIREDMEDIATYPE_12 = 12;
+}
+
+enum StatusSourceType {
+  STATUSSOURCETYPE_0 = 0;
+  STATUSSOURCETYPE_1 = 1;
+  STATUSSOURCETYPE_2 = 2;
+  STATUSSOURCETYPE_3 = 3;
+  STATUSSOURCETYPE_4 = 4;
+  STATUSSOURCETYPE_5 = 5;
+}
+
+enum StatusTextFont {
+  STATUSTEXTFONT_0 = 0;
+  STATUSTEXTFONT_1 = 1;
+  STATUSTEXTFONT_2 = 2;
+  STATUSTEXTFONT_3 = 3;
+  STATUSTEXTFONT_4 = 4;
+  STATUSTEXTFONT_5 = 5;
+  STATUSTEXTFONT_6 = 6;
+  STATUSTEXTFONT_7 = 7;
+  STATUSTEXTFONT_8 = 8;
+}
+
+enum AssociationType {
+  ASSOCIATIONTYPE_0 = 0;
+  ASSOCIATIONTYPE_1 = 1;
+  ASSOCIATIONTYPE_2 = 2;
+  ASSOCIATIONTYPE_3 = 3;
+  ASSOCIATIONTYPE_5 = 5;
+  ASSOCIATIONTYPE_6 = 6;
+  ASSOCIATIONTYPE_7 = 7;
+  ASSOCIATIONTYPE_8 = 8;
+  ASSOCIATIONTYPE_9 = 9;
+  ASSOCIATIONTYPE_10 = 10;
+  ASSOCIATIONTYPE_11 = 11;
+  ASSOCIATIONTYPE_12 = 12;
+  ASSOCIATIONTYPE_13 = 13;
+  ASSOCIATIONTYPE_15 = 15;
+  ASSOCIATIONTYPE_16 = 16;
+  ASSOCIATIONTYPE_17 = 17;
+  ASSOCIATIONTYPE_18 = 18;
+  ASSOCIATIONTYPE_19 = 19;
+  ASSOCIATIONTYPE_20 = 20;
+  ASSOCIATIONTYPE_21 = 21;
+  ASSOCIATIONTYPE_22 = 22;
+}
+
+enum MediaKeyDomain {
+  MEDIA_KEY_DOMAIN_UNKNOWN = 0;
+  MEDIA_KEY_DOMAIN_E2EE = 1;
+  MEDIA_KEY_DOMAIN_NON_E2EE = 2;
+}
+
+enum ImageSourceType {
+  USER_IMAGE = 0;
+  AI_GENERATED = 1;
+  AI_MODIFIED = 2;
+  RASTERIZED_TEXT_STATUS = 3;
+}
+
+message Distribution {
+  optional string group_id = 1;
+  optional bytes distribution = 2;
+}
+
+message MediaDomainInfo {
+  optional MediaKeyDomain media_key_domain = 1;
+  optional bytes e2ee_media_key = 2;
+}
+
+message DeviceListMetadata {
+  optional bytes sender_key_hash = 1;
+  optional uint64 sender_timestamp = 2;
+  repeated uint32 sender_key_indexes = 3 [packed = true];
+  optional DeviceAccountType sender_account_type = 4;
+  optional DeviceAccountType receiver_account_type = 5;
+  optional bytes recipient_key_hash = 8;
+  optional uint64 recipient_timestamp = 9;
+  repeated uint32 recipient_key_indexes = 10 [packed = true];
+}
+
+message FeatureEligibilities {
+  optional bool cannot_be_reacted_to = 1;
+  optional bool cannot_be_ranked = 2;
+  optional bool can_be_reshared = 4;
+  optional bool can_receive_multi_react = 5;
+}
+
+message ContextInfo {
+  optional string stanza_id = 1;
+  optional string participant = 2;
+  optional Message quoted_message = 3;
+  optional string remote_jid = 4;
+  repeated string mentioned_jid = 15;
+  optional uint32 forwarding_score = 21;
+  optional bool is_forwarded = 22;
+  optional uint32 expiration = 25;
+  optional int64 ephemeral_setting_timestamp = 26;
+  optional bytes ephemeral_shared_secret = 27;
+  optional string entry_point_conversion_source = 29;
+  optional string entry_point_conversion_app = 30;
+  optional uint32 entry_point_conversion_delay_seconds = 31;
+  optional DisappearingMode disappearing_mode = 32;
+  optional FeatureEligibilities feature_eligibilities = 49;
+  optional PairedMediaType paired_media_type = 59;
+  optional StatusSourceType status_source_type = 64;
+  optional ForwardOrigin forward_origin = 67;
+  optional uint32 non_jid_mentions = 70;
+  optional QuotedType quoted_type = 71;
+  optional MediaDomainInfo media_domain_info = 74;
+  optional string poster_status_id = 79;
+}
+
+message MessageAssociation {
+  optional AssociationType association_type = 1;
+  optional MessageKey parent_message_key = 2;
+  optional int32 message_index = 3;
+}
+
+message MessageContextInfo {
+  optional DeviceListMetadata device_list_metadata = 1;
+  optional int32 device_list_metadata_version = 2;
+  optional bytes message_secret = 3;
+  optional bytes padding_bytes = 4;
+  optional uint32 message_add_on_duration_in_secs = 5;
+  optional MessageAddOnExpiryType message_add_on_expiry_type = 9;
+  optional MessageAssociation message_association = 10;
+}
+
+message FaviconMMSMetadata {
+  optional string thumbnail_direct_path = 1;
+  optional bytes thumbnail_sha256 = 2;
+  optional bytes thumbnail_enc_sha256 = 3;
+  optional bytes media_key = 4;
+  optional int64 media_key_timestamp = 5;
+  optional uint32 thumbnail_height = 6;
+  optional uint32 thumbnail_width = 7;
+}
+
+message ExtendedText {
+  optional string text = 1;
+  optional string matched_text = 2;
+  optional string description = 5;
+  optional string title = 6;
+  optional fixed32 text_argb = 7;
+  optional fixed32 background_argb = 8;
+  optional StatusTextFont font = 9;
+  optional PreviewType preview_type = 10;
+  optional bytes jpeg_thumbnail = 16;
+  optional ContextInfo context_info = 17;
+  optional string thumbnail_direct_path = 19;
+  optional bytes thumbnail_sha256 = 20;
+  optional bytes thumbnail_enc_sha256 = 21;
+  optional bytes media_key = 22;
+  optional int64 media_key_timestamp = 23;
+  optional uint32 thumbnail_height = 24;
+  optional uint32 thumbnail_width = 25;
+  optional InviteLinkGroupType invite_link_group_type_v2 = 29;
+  optional FaviconMMSMetadata favicon_mms_metadata = 33;
+}
+
+message DeviceSent {
+  optional string destination_jid = 1;
+  optional Message message = 2;
+  optional string phash = 3;
+}
+
+message Image {
+  optional bytes media_key = 8;
+  optional bytes file_sha256 = 4;
+  optional bytes file_enc_sha256 = 9;
+  optional string direct_path = 11;
+  optional uint64 file_length = 5;
+  optional int64 media_key_timestamp = 12;
+  optional ContextInfo context_info = 17;
+  optional string url = 1;
+  optional string mimetype = 2;
+  optional string caption = 3;
+  optional uint32 height = 6;
+  optional uint32 width = 7;
+  optional bytes jpeg_thumbnail = 16;
+  optional bytes first_scan_sidecar = 18;
+  optional uint32 first_scan_length = 19;
+  optional bytes scans_sidecar = 21;
+  repeated uint32 scan_lengths = 22;
+  optional bytes mid_quality_file_sha256 = 23;
+  optional bytes mid_quality_file_enc_sha256 = 24;
+  optional bool view_once = 25;
+  optional string thumbnail_direct_path = 26;
+  optional bytes thumbnail_sha256 = 27;
+  optional bytes thumbnail_enc_sha256 = 28;
+  optional ImageSourceType image_source_type = 31;
+}
+
+message Video {
+  optional bytes media_key = 6;
+  optional bytes file_sha256 = 3;
+  optional bytes file_enc_sha256 = 11;
+  optional string direct_path = 13;
+  optional uint64 file_length = 4;
+  optional int64 media_key_timestamp = 14;
+  optional ContextInfo context_info = 17;
+  optional string url = 1;
+  optional string mimetype = 2;
+  optional uint32 seconds = 5;
+  optional string caption = 7;
+  optional bool gif_playback = 8;
+  optional uint32 height = 9;
+  optional uint32 width = 10;
+  optional bytes jpeg_thumbnail = 16;
+  optional bytes streaming_sidecar = 18;
+  optional bool view_once = 20;
+  optional string thumbnail_direct_path = 21;
+  optional bytes thumbnail_sha256 = 22;
+  optional bytes thumbnail_enc_sha256 = 23;
+  optional uint32 external_share_full_video_duration_in_seconds = 28;
+}
+
+message Audio {
+  optional bytes media_key = 7;
+  optional bytes file_sha256 = 3;
+  optional bytes file_enc_sha256 = 8;
+  optional string direct_path = 9;
+  optional uint64 file_length = 4;
+  optional int64 media_key_timestamp = 10;
+  optional ContextInfo context_info = 17;
+  optional string url = 1;
+  optional string mimetype = 2;
+  optional uint32 seconds = 5;
+  optional bool ptt = 6;
+  optional bytes streaming_sidecar = 18;
+  optional bytes waveform = 19;
+  optional bool view_once = 21;
+}
+
+message Document {
+  optional bytes media_key = 7;
+  optional bytes file_sha256 = 4;
+  optional bytes file_enc_sha256 = 9;
+  optional string direct_path = 10;
+  optional uint64 file_length = 5;
+  optional int64 media_key_timestamp = 11;
+  optional ContextInfo context_info = 17;
+  optional string url = 1;
+  optional string mimetype = 2;
+  optional string title = 3;
+  optional uint32 page_count = 6;
+  optional string file_name = 8;
+  optional string thumbnail_direct_path = 13;
+  optional bytes thumbnail_sha256 = 14;
+  optional bytes thumbnail_enc_sha256 = 15;
+  optional bytes jpeg_thumbnail = 16;
+  optional uint32 thumbnail_height = 18;
+  optional uint32 thumbnail_width = 19;
+  optional string caption = 20;
+}
+
+message Sticker {
+  optional bytes media_key = 4;
+  optional bytes file_sha256 = 2;
+  optional bytes file_enc_sha256 = 3;
+  optional string direct_path = 8;
+  optional uint64 file_length = 9;
+  optional int64 media_key_timestamp = 10;
+  optional ContextInfo context_info = 17;
+  optional string url = 1;
+  optional string mimetype = 5;
+  optional uint32 height = 6;
+  optional uint32 width = 7;
+  optional bool is_animated = 13;
+  optional bytes png_thumbnail = 16;
+}
+
+message MessageKey {
+  optional string remote_jid = 1;
+  optional bool from_me = 2;
+  optional string id = 3;
+  optional string participant = 4;
+}
+
+message Reaction {
+  optional MessageKey key = 1;
+  optional string text = 2;
+  optional string grouping_key = 3;
+  optional int64 sender_timestamp_ms = 4;
+}
+
+message EncryptedReaction {
+  optional MessageKey target_message_key = 1;
+  optional bytes enc_payload = 2;
+  optional bytes enc_iv = 3;
+}
+
+message MediaNotify {
+  optional string express_path_url = 1;
+  optional bytes file_enc_sha256 = 2;
+  optional uint64 file_length = 3;
+}
+
+message DisappearingMode {
+  optional DisappearingInitiator initiator = 1;
+  optional DisappearingTrigger trigger = 2;
+  optional string initiator_device_jid = 3;
+  optional bool initiated_by_me = 4;
+}
+
+message Protocol {
+  optional MessageKey key = 1;
+  optional ProtocolType type = 2;
+  optional uint32 ephemeral_expiration = 4;
+  optional int64 ephemeral_setting_timestamp = 5;
+  optional HistorySyncNotification history_sync_notification = 6;
+  optional DisappearingMode disappearing_mode = 11;
+  optional Message edited_message = 14;
+  optional int64 timestamp_ms = 15;
+  optional MediaNotify media_notify_message = 21;
+}
+
+message PinInChat {
+  optional MessageKey key = 1;
+  optional PinType type = 2;
+  optional int64 sender_timestamp_ms = 3;
+}
+
+message KeepInChat {
+  optional MessageKey key = 1;
+  optional KeepInChatType keep_type = 2;
+  optional int64 timestamp_ms = 3;
+}
+
+message Edited {
+  optional Message message = 1;
+}
+
+message SecretEncrypted {
+  optional MessageKey target_message_key = 1;
+  optional bytes enc_payload = 2;
+  optional bytes enc_iv = 3;
+  optional SecretEncryptionType secret_enc_type = 4;
+}
+
+message Contact {
+  optional string display_name = 1;
+  optional string vcard = 16;
+  optional ContextInfo context_info = 17;
+  optional bool is_self_contact = 18;
+}
+
+message ContactsArray {
+  optional string display_name = 1;
+  repeated Contact contacts = 2;
+  optional ContextInfo context_info = 17;
+}
+
+message Location {
+  optional double degrees_latitude = 1;
+  optional double degrees_longitude = 2;
+  optional string name = 3;
+  optional string address = 4;
+  optional string url = 5;
+  optional bool is_live = 6;
+  optional uint32 accuracy_in_meters = 7;
+  optional float speed_in_mps = 8;
+  optional uint32 degrees_clockwise_from_magnetic_north = 9;
+  optional string comment = 11;
+  optional bytes jpeg_thumbnail = 16;
+  optional ContextInfo context_info = 17;
+}
+
+message Album {
+  optional string caption = 1;
+  optional uint32 expected_image_count = 2;
+  optional uint32 expected_video_count = 3;
+  optional ContextInfo context_info = 17;
+}
+
+message AssociatedChild {
+  optional Message message = 1;
+}
+
+message DocumentWithCaption {
+  optional Message message = 1;
+}
+
+message PollOption {
+  optional string name = 1;
+}
+
+message PollCreation {
+  optional string question = 2;
+  repeated PollOption options = 3;
+  optional uint32 selectable_options_count = 4;
+  optional ContextInfo context_info = 5;
+  optional uint32 content_type = 6;
+  optional uint32 poll_type = 7;
+}
+
+message PollVoteSelection {
+  repeated bytes selected_options = 1;
+}
+
+message PollVoteEncryption {
+  optional bytes payload = 1;
+  optional bytes iv = 2;
+}
+
+message PollVoteMetadata {
+  optional bytes question_hash = 1;
+  optional string last_edit_stanza_id = 2;
+}
+
+message PollUpdate {
+  optional MessageKey poll_key = 1;
+  optional PollVoteEncryption vote = 2;
+  optional PollVoteMetadata metadata = 3;
+  optional int64 sender_timestamp_ms = 4;
+}
+
+message Event {
+  optional ContextInfo context_info = 1;
+  optional bool canceled = 2;
+  optional string title = 3;
+  optional string description = 4;
+  optional Location location = 5;
+  optional string join_link = 6;
+  optional int64 start_time = 7;
+  optional int64 end_time = 8;
+  optional bool extra_guests_allowed = 9;
+  optional bool schedule_call = 10;
+  optional bool has_reminder = 11;
+  optional int64 reminder_offset = 12;
+}
+
+message EventResponse {
+  optional EventResponseType response = 1;
+  optional int64 timestamp_ms = 2;
+  optional int32 extra_guest_count = 3;
+}
+
+message EncryptedEventResponse {
+  optional MessageKey event_key = 1;
+  optional bytes enc_payload = 2;
+  optional bytes enc_iv = 3;
+}
+
+message Message {
+  optional GroupHistoryBundle group_history_bundle_message = 70;
+  optional GroupHistoryNotice group_history_notice_message = 102;
+  optional TemplateMessage template_message = 25;
+  optional FutureProofMessage view_once_message = 37;
+  optional FutureProofMessage ephemeral_message = 40;
+  optional InteractiveMessage interactive_message = 45;
+  optional FutureProofMessage view_once_message_v2 = 55;
+  optional FutureProofMessage view_once_message_v2_extension = 59;
+  optional string conversation = 1;
+  optional Distribution sender_key_distribution_message = 2;
+  optional Contact contact_message = 4;
+  optional Location location_message = 5;
+  optional ExtendedText extended_text_message = 6;
+  optional Protocol protocol_message = 12;
+  optional ContactsArray contacts_array_message = 13;
+  optional DeviceSent device_sent_message = 31;
+  optional MessageContextInfo message_context_info = 35;
+  optional Reaction reaction_message = 46;
+  optional PollCreation poll_creation_message_v1 = 49;
+  optional PollUpdate poll_update_message = 50;
+  optional KeepInChat keep_in_chat_message = 51;
+  optional DocumentWithCaption document_with_caption_message = 53;
+  optional EncryptedReaction enc_reaction_message = 56;
+  optional Edited edited_message = 58;
+  optional PinInChat pin_in_chat_message = 63;
+  optional PollCreation poll_creation_message = 64;
+  optional Video ptv_message = 66;
+  optional Event event_message = 75;
+  optional EncryptedEventResponse enc_event_response_message = 76;
+  optional SecretEncrypted secret_encrypted_message = 82;
+  optional Album album_message = 83;
+  optional AssociatedChild associated_child_message = 91;
+  optional Image image_message = 3;
+  optional Video video_message = 9;
+  optional Audio audio_message = 8;
+  optional Document document_message = 7;
+  optional Sticker sticker_message = 26;
+}
+
+// Verified history notification fields consumed by the paired-device importer.
+message HistorySyncNotification {
+  optional bytes file_sha256 = 1;
+  optional uint64 file_length = 2;
+  optional bytes media_key = 3;
+  optional bytes file_enc_sha256 = 4;
+  optional string direct_path = 5;
+  optional uint32 sync_type = 6;
+  optional uint32 chunk_order = 7;
+  optional bytes initial_hist_bootstrap_inline_payload = 11;
+}
+
+message GroupHistoryMetadata {
+  repeated string recipients = 1;
+  optional uint64 oldest_message = 2;
+  optional uint32 count = 3;
+  optional uint64 oldest_in_bundle = 5;
+}
+
+message GroupHistoryBundle {
+  optional string mimetype = 1;
+  optional bytes file_sha256 = 2;
+  optional bytes media_key = 3;
+  optional bytes file_enc_sha256 = 4;
+  optional string direct_path = 5;
+  optional uint64 media_timestamp = 6;
+  optional GroupHistoryMetadata metadata = 8;
+}
+
+message GroupHistoryNotice {
+  optional GroupHistoryMetadata metadata = 2;
+}
+
+// Receive-only occurrence profiles preserve strict duplicate-field validation.
+// These are validation projections, never outbound message types.
+message GroupHistoryEnvelopeLayout {
+  repeated bytes message_context_info = 35;
+  repeated bytes bundle = 70;
+  repeated bytes notice = 102;
+}
+message GroupHistoryBundleLayout {
+  repeated bytes mimetype = 1;
+  repeated bytes file_sha256 = 2;
+  repeated bytes media_key = 3;
+  repeated bytes file_enc_sha256 = 4;
+  repeated bytes direct_path = 5;
+  repeated bytes metadata = 8;
+}
+message GroupHistoryNoticeLayout { repeated bytes metadata = 2; }
+message GroupHistoryMetadataLayout {
+  repeated uint64 oldest_message = 2 [packed = false];
+  repeated uint32 count = 3 [packed = false];
+  repeated uint64 oldest_in_bundle = 5 [packed = false];
+}
+message HistorySyncNotificationLayout {
+  repeated bytes file_sha256 = 1;
+  repeated uint64 file_length = 2 [packed = false];
+  repeated bytes media_key = 3;
+  repeated bytes file_enc_sha256 = 4;
+  repeated bytes direct_path = 5;
+  repeated uint32 sync_type = 6 [packed = false];
+  repeated uint32 chunk_order = 7 [packed = false];
+  repeated bytes initial_hist_bootstrap_inline_payload = 11;
+}
+
+message TextQuoteEnvelopeLayout {
+  repeated bytes extended_text = 6;
+  repeated bytes message_context_info = 35;
+}
+message TextQuoteLayout {
+  repeated bytes text = 1;
+  repeated uint32 preview_type = 10 [packed = false];
+  repeated uint32 invite_link_group_type_v2 = 29 [packed = false];
+}
+message TextQuoteContextLayout { repeated bytes limit_sharing_v2 = 14; }
+
+// Hydrated template fields verified from received cards and native descriptors.
+// This schema supplies codecs only; it does not enable template sending.
+message HydratedURLButton {
+  optional string display_text = 1;
+  optional string url = 2;
+}
+message HydratedTemplateButton {
+  optional HydratedURLButton url_button = 2;
+  optional uint32 index = 4;
+}
+message HydratedTemplate {
+  optional string title_text = 2;
+  optional Image image_message = 3;
+  optional string content_text = 6;
+  optional string footer_text = 7;
+  repeated HydratedTemplateButton buttons = 8;
+}
+message TemplateMessage {
+  // Field 2 and field 4 can coexist in existing authenticated copies.
+  optional HydratedTemplate hydrated_four_row_template = 2;
+  optional HydratedTemplate hydrated_template = 4;
+  optional string template_id = 9;
+}
+
+// Android 2.26.43.76 / iOS 26.45.75 descriptor cross-check, 2026-11-21.
+message FutureProofMessage {
+  optional Message message = 1;
+}
+message InteractiveHeader {
+  optional string title = 1;
+  optional string subtitle = 2;
+  oneof media {
+    Document document_message = 3;
+    Image image_message = 4;
+    bytes jpeg_thumbnail = 6;
+    Video video_message = 7;
+    Location location_message = 8;
+  }
+  optional bool has_media_attachment = 5;
+}
+message InteractiveBody {
+  optional string text = 1;
+}
+message InteractiveFooter {
+  optional string text = 1;
+  optional Audio audio_message = 2;
+  optional bool has_media_attachment = 3;
+}
+message NativeFlowButton {
+  optional string name = 1;
+  optional string button_params_json = 2;
+}
+message NativeFlowMessage {
+  repeated NativeFlowButton buttons = 1;
+  optional string message_params_json = 2;
+  optional int32 message_version = 3 [default = 1];
+}
+message InteractiveMessage {
+  optional InteractiveHeader header = 1;
+  optional InteractiveBody body = 2;
+  optional InteractiveFooter footer = 3;
+  // Other interactive variants remain unknown until their body schemas are verified.
+  optional NativeFlowMessage native_flow_message = 6;
+  optional ContextInfo context_info = 15;
+}
+
+// Receive-only validation projections. Repeated bytes retain occurrence counts
+// for singular length-delimited fields, so duplicate/mixed cards are rejected
+// without a second hand-written protobuf wire parser. Never use these to send.
+message TemplateEnvelopeLayout {
+  repeated bytes template_message = 25;
+  repeated bytes message_context_info = 35;
+}
+message TemplateLayout {
+  repeated bytes hydrated_four_row_template = 2;
+  repeated bytes hydrated_template = 4;
+}
+message HydratedTemplateLayout {
+  repeated bytes title_text = 2;
+  repeated bytes image_message = 3;
+  repeated bytes content_text = 6;
+  repeated bytes footer_text = 7;
+  repeated bytes buttons = 8;
+}
+message HydratedTemplateButtonLayout {
+  repeated bytes url_button = 2;
+}
+message HydratedURLButtonLayout {
+  repeated bytes display_text = 1;
+  repeated bytes url = 2;
+}

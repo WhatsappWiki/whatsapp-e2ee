@@ -5,7 +5,9 @@ from signal_protocol import SignalProtocolAddress
 from signal_protocol.exceptions import DuplicateMessageException
 from test_client import bundle, endpoint
 
-from whatsapp_e2ee import Client, Conflict, Database, SQLiteStore, payload
+from whatsapp_e2ee import Client, Conflict, payload
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.media import encrypt
 
 

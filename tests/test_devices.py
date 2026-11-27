@@ -6,7 +6,9 @@ from protocol_tree_node import JID, Node
 from signal_protocol import SignalProtocolAddress
 from test_client import bundle, endpoint
 
-from whatsapp_e2ee import Client, Database, SQLiteStore, payload
+from whatsapp_e2ee import Client, payload
+from whatsapp_e2ee.database import Database
+from whatsapp_e2ee.sqlite_store import SQLiteStore
 from whatsapp_e2ee.devices import (
     DeviceDirectory,
     discovery_request,
